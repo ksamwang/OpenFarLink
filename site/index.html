@@ -13,95 +13,171 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <script>
-    // 尽早决定语言，避免先显示另一种语言再切换
+    // 尽早决定语言，避免先显示另一种语言再切换；有脚本时才启用分步演示
     (function () {
+      var root = document.documentElement;
       var lang = "zh";
       try { lang = localStorage.getItem("ofl-lang") || lang; } catch (e) {}
       if (lang !== "zh" && lang !== "en") lang = "zh";
-      document.documentElement.dataset.lang = lang;
-      document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+      root.dataset.lang = lang;
+      root.lang = lang === "zh" ? "zh-CN" : "en";
+      root.classList.add("js");
     })();
   </script>
+  <script src="motion.js" defer></script>
 </head>
 <body>
   <header class="top">
     <div class="wrap">
       <a class="brand" href="#">
         <svg viewBox="0 0 26 26" aria-hidden="true">
-          <circle cx="5" cy="19" r="3.5" fill="none" stroke="#15233f" stroke-width="2"/>
-          <circle cx="21" cy="19" r="3.5" fill="none" stroke="#15233f" stroke-width="2"/>
-          <rect x="10" y="2" width="6" height="6" fill="#15233f" transform="rotate(45 13 5)"/>
-          <path d="M8.5 19h9" stroke="#1e8a5a" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="5" cy="19" r="3.5" fill="none" stroke="#142033" stroke-width="2"/>
+          <circle cx="21" cy="19" r="3.5" fill="none" stroke="#142033" stroke-width="2"/>
+          <rect x="10" y="2" width="6" height="6" fill="#142033" transform="rotate(45 13 5)"/>
+          <path d="M8.5 19h9" stroke="#179c62" stroke-width="2.5" stroke-linecap="round"/>
           <path d="M6.5 15.5 11 8M19.5 15.5 15 8" stroke="#8a97a6" stroke-width="1.6" stroke-dasharray="1.5 2.5" stroke-linecap="round"/>
         </svg>
         OpenFarLink
       </a>
       <nav class="nav" aria-label="页面导航">
         <a href="#uses"><span lang="zh">用途</span><span lang="en">Uses</span></a>
-        <a href="#features"><span lang="zh">功能</span><span lang="en">Features</span></a>
+        <a href="#story"><span lang="zh">原理</span><span lang="en">How it works</span></a>
         <a href="#compare"><span lang="zh">比较</span><span lang="en">Compare</span></a>
-        <a href="#how"><span lang="zh">原理</span><span lang="en">How it works</span></a>
-        <a href="#start"><span lang="zh">开始使用</span><span lang="en">Get started</span></a>
+        <a href="#security"><span lang="zh">安全</span><span lang="en">Security</span></a>
         <a href="https://github.com/ksamwang/OpenFarLink">GitHub</a>
       </nav>
       <button class="lang" type="button" id="lang"><span lang="zh">English</span><span lang="en">中文</span></button>
+      <a class="get" href="#start"><span lang="zh">下载</span><span lang="en">Download</span></a>
     </div>
   </header>
 
   <main>
-    <div class="hero">
+    <section class="hero">
       <div class="wrap">
-        <div>
-          <h1 lang="zh">把你在各地的设备，<br>连成一个局域网</h1>
-          <h1 lang="en">Your devices, wherever they are, on one private LAN</h1>
-          <p lang="zh">家里的 NAS、公司的电脑、出差带的笔记本、老家的树莓派，装上 OpenFarLink 后就像插在同一台路由器上：用名字互相访问，远程桌面、文件共享、SSH 都和在家里一样。不需要注册账号，也不需要自己搭服务器。</p>
-          <p lang="en">The NAS at home, the desktop at the office, the laptop you travel with, the Raspberry Pi at your parents' place: with OpenFarLink they behave as if plugged into the same router. Reach them by name; remote desktop, file sharing and SSH just work. No account to register, no server to run.</p>
-          <div class="actions">
-            <a class="button primary" href="#start"><span lang="zh">下载安装</span><span lang="en">Download</span></a>
-            <a class="button secondary" href="https://github.com/ksamwang/OpenFarLink"><span lang="zh">在 GitHub 上查看</span><span lang="en">View on GitHub</span></a>
+        <h1 lang="zh"><span class="line">把你在各地的设备，</span><span class="line">连成一个局域网</span></h1>
+        <h1 lang="en"><span class="line">Your devices, wherever they are,</span> <span class="line">on one private LAN</span></h1>
+        <p lang="zh">家里的 NAS、公司的电脑、出差带的笔记本、老家的树莓派，装上 OpenFarLink 后就像插在同一台路由器上：用名字互相访问，远程桌面、文件共享、SSH 都和在家里一样。不需要注册账号，也不需要自己搭服务器。</p>
+        <p lang="en">The NAS at home, the desktop at the office, the laptop you travel with, the Raspberry Pi at your parents' place: with OpenFarLink they behave as if plugged into the same router. Reach them by name; remote desktop, file sharing and SSH just work. No account to register, no server to run.</p>
+        <div class="actions">
+          <a class="button primary" id="get" href="#start"><span lang="zh">下载安装</span><span lang="en">Download</span></a>
+          <a class="button" href="https://github.com/ksamwang/OpenFarLink"><span lang="zh">在 GitHub 上查看</span><span lang="en">View on GitHub</span></a>
+        </div>
+        <p class="platforms" lang="zh">Windows、macOS、Linux、Android，免费开源</p>
+        <p class="platforms" lang="en">Windows, macOS, Linux and Android. Free and open source.</p>
+      </div>
+      <div class="rack">
+        <svg class="rig wide" viewBox="0 20 1100 380" role="img" aria-label="家里的 NAS、出差路上的笔记本、随身的手机、公司的台式机、工作室的 Mac mini 和老家的树莓派，网线都插进同一台交换机：大多直接相连，老家那台经公共节点转发。A NAS at home, a laptop on the road, a phone, the office desktop, a studio Mac mini and a Pi at your parents' are all plugged into one switch: most connect directly, the Pi through a relay node."><path class="cable" pathLength="1" style="--d:0.10s" d="M290 80C372 80 360 165 442 165"/><path class="cable" pathLength="1" style="--d:0.20s" d="M810 80C728 80 740 165 658 165"/><path class="cable" pathLength="1" style="--d:0.30s" d="M290 210C372 210 360 210 442 210"/><path class="cable" pathLength="1" style="--d:0.40s" d="M810 210C728 210 740 210 658 210"/><path class="cable" pathLength="1" style="--d:0.50s" d="M290 340C372 340 360 255 442 255"/><path class="cable" pathLength="1" style="--d:0.60s" d="M810 340C728 340 740 255 658 255"/><g class="packets" aria-hidden="true"><circle class="packet" r="5"><animateMotion dur="2.4s" begin="-0.0s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear" path="M290 80C372 80 360 165 442 165"/></circle><circle class="packet" r="5"><animateMotion dur="2.4s" begin="-0.4s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear" path="M810 80C728 80 740 165 658 165"/></circle><circle class="packet" r="5"><animateMotion dur="2.4s" begin="-0.8s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear" path="M290 210C372 210 360 210 442 210"/></circle><circle class="packet" r="5"><animateMotion dur="2.4s" begin="-1.2s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear" path="M810 210C728 210 740 210 658 210"/></circle><circle class="packet" r="5"><animateMotion dur="2.4s" begin="-1.6s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear" path="M290 340C372 340 360 255 442 255"/></circle><circle class="packet relay" r="5"><animateMotion dur="3.2s" begin="-2.0s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear" path="M810 340C728 340 740 255 658 255"/></circle></g><g class="switch"><rect class="body" x="430" y="118" width="240" height="184" rx="18"/><rect class="foot" x="430" y="278" width="240" height="24"/><rect class="edge" x="430" y="118" width="240" height="184" rx="18"/><g class="ports"><rect x="436" y="154" width="18" height="22" rx="3"/><rect x="436" y="199" width="18" height="22" rx="3"/><rect x="436" y="244" width="18" height="22" rx="3"/><rect x="646" y="154" width="18" height="22" rx="3"/><rect x="646" y="199" width="18" height="22" rx="3"/><rect x="646" y="244" width="18" height="22" rx="3"/></g><circle class="led" style="--d:0.90s" cx="490" cy="168" r="5"/><circle class="led" style="--d:1.02s" cx="514" cy="168" r="5"/><circle class="led" style="--d:1.14s" cx="538" cy="168" r="5"/><circle class="led" style="--d:1.26s" cx="562" cy="168" r="5"/><circle class="led" style="--d:1.38s" cx="586" cy="168" r="5"/><circle class="led" style="--d:1.50s" cx="610" cy="168" r="5"/><text x="550.0" y="206" text-anchor="middle" font-size="13">10.60.56.0/24</text><text class="brand" x="550.0" y="228" text-anchor="middle" font-size="12">OpenFarLink</text></g><g class="legend" font-size="13"><circle cx="454" cy="348" r="5" class="dot-direct"/><text x="466" y="352"><tspan lang="zh">直连</tspan><tspan lang="en">direct</tspan></text><circle cx="528" cy="348" r="5" class="dot-relay"/><text x="540" y="352"><tspan lang="zh">经公共节点转发</tspan><tspan lang="en">via a relay</tspan></text></g><g class="tag"><rect x="20" y="32" width="270" height="96" rx="14"/><g transform="translate(36.0 63.0) scale(1)"><rect x="7" y="2" width="20" height="30" rx="3" fill="#fff" stroke="#142033" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><rect x="11" y="8" width="12" height="4" rx="1" fill="#142033"/><rect x="11" y="15" width="12" height="4" rx="1" fill="#142033"/><circle cx="13" cy="26" r="1.8" fill="#179c62"/><circle cx="19" cy="26" r="1.8" fill="#c9d2da"/></g><text x="84.0" y="66.6" font-size="17"><tspan lang="zh">家里<tspan class="sub"> NAS</tspan></tspan><tspan lang="en">NAS at home</tspan></text><text class="ip" x="84.0" y="89.6" font-size="13">10.60.56.2</text><text class="km" x="84.0" y="110.7" font-size="12.5"><tspan lang="zh">0 km</tspan><tspan lang="en">0 km</tspan></text></g><g class="tag"><rect x="810" y="32" width="270" height="96" rx="14"/><g transform="translate(826.0 63.0) scale(1)"><rect x="3" y="4" width="28" height="19" rx="2.5" fill="#fff" stroke="#142033" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><rect x="6.5" y="7.5" width="21" height="12" rx="1" fill="#d7e3f3"/><path d="M17 23V28M11 29.5H23" fill="none" stroke="#142033" stroke-width="2.2" stroke-linecap="round"/></g><text x="874.0" y="66.6" font-size="17"><tspan lang="zh">公司<tspan class="sub"> 台式机</tspan></tspan><tspan lang="en">Office desktop</tspan></text><text class="ip" x="874.0" y="89.6" font-size="13">10.60.56.3</text><text class="km" x="874.0" y="110.7" font-size="12.5"><tspan lang="zh">18 km</tspan><tspan lang="en">18 km</tspan></text></g><g class="tag"><rect x="20" y="162" width="270" height="96" rx="14"/><g transform="translate(36.0 193.0) scale(1)"><rect x="5" y="6" width="24" height="17" rx="2" fill="#fff" stroke="#142033" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><rect x="8.5" y="9.5" width="17" height="10" rx="1" fill="#d7e3f3"/><path d="M1 26H33L31 30H3Z" fill="#fff" stroke="#142033" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></g><text x="84.0" y="196.6" font-size="17"><tspan lang="zh">出差路上<tspan class="sub"> 笔记本</tspan></tspan><tspan lang="en">Laptop on the road</tspan></text><text class="ip" x="84.0" y="219.6" font-size="13">10.60.56.5</text><text class="km" x="84.0" y="240.7" font-size="12.5"><tspan lang="zh">高铁上，移动中</tspan><tspan lang="en">on a train, moving</tspan></text></g><g class="tag"><rect x="810" y="162" width="270" height="96" rx="14"/><g transform="translate(826.0 193.0) scale(1)"><rect x="3" y="11" width="28" height="13" rx="5" fill="#fff" stroke="#142033" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="25" cy="17.5" r="1.8" fill="#179c62"/><path d="M8 27H26" stroke="#c9d2da" stroke-width="2" stroke-linecap="round"/></g><text x="874.0" y="196.6" font-size="17"><tspan lang="zh">工作室<tspan class="sub"> Mac mini</tspan></tspan><tspan lang="en">Studio Mac mini</tspan></text><text class="ip" x="874.0" y="219.6" font-size="13">10.60.56.6</text><text class="km" x="874.0" y="240.7" font-size="12.5"><tspan lang="zh">32 km</tspan><tspan lang="en">32 km</tspan></text></g><g class="tag"><rect x="20" y="292" width="270" height="96" rx="14"/><g transform="translate(36.0 323.0) scale(1)"><rect x="10" y="2" width="14" height="30" rx="3.5" fill="#fff" stroke="#142033" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><rect x="12.5" y="6" width="9" height="19" rx="1" fill="#d7e3f3"/><path d="M15.5 28.5H18.5" stroke="#142033" stroke-width="2" stroke-linecap="round"/></g><text x="84.0" y="326.6" font-size="17"><tspan lang="zh">随身<tspan class="sub"> 手机</tspan></tspan><tspan lang="en">Phone in your pocket</tspan></text><text class="ip" x="84.0" y="349.6" font-size="13">10.60.56.8</text><text class="km" x="84.0" y="370.7" font-size="12.5"><tspan lang="zh">4G/5G 网络</tspan><tspan lang="en">on 4G/5G</tspan></text></g><g class="tag"><rect x="810" y="292" width="270" height="96" rx="14"/><g transform="translate(826.0 323.0) scale(1)"><rect x="2" y="6" width="30" height="23" rx="3" fill="#e4f4ec" stroke="#142033" stroke-width="2.2"/><rect x="13" y="13" width="10" height="10" rx="1.5" fill="#142033"/><path d="M6 10H28" stroke="#142033" stroke-width="2.4" stroke-dasharray="1.6 2"/><rect x="4" y="18" width="5" height="7" rx="1" fill="#c9d2da"/></g><text x="874.0" y="326.6" font-size="17"><tspan lang="zh">老家<tspan class="sub"> 树莓派</tspan></tspan><tspan lang="en">Pi at your parents'</tspan></text><text class="ip" x="874.0" y="349.6" font-size="13">10.60.56.9</text><text class="km" x="874.0" y="370.7" font-size="12.5"><tspan lang="zh">1,240 km</tspan><tspan lang="en">1,240 km</tspan></text></g></svg>
+        <svg class="rig narrow" viewBox="0 10 360 410" role="img" aria-label="家里的 NAS、出差路上的笔记本、随身的手机、公司的台式机、工作室的 Mac mini 和老家的树莓派，网线都插进同一台交换机：大多直接相连，老家那台经公共节点转发。A NAS at home, a laptop on the road, a phone, the office desktop, a studio Mac mini and a Pi at your parents' are all plugged into one switch: most connect directly, the Pi through a relay node."><path class="cable" pathLength="1" style="--d:0.10s" d="M88 90C88 170 66 196 113 196"/><path class="cable" pathLength="1" style="--d:0.22s" d="M272 90C272 170 294 196 247 196"/><path class="cable" pathLength="1" style="--d:0.34s" d="M88 336C88 262 66 240 113 240"/><path class="cable" pathLength="1" style="--d:0.46s" d="M272 336C272 262 294 240 247 240"/><g class="packets" aria-hidden="true"><circle class="packet" r="5"><animateMotion dur="2.4s" begin="-0.0s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear" path="M88 90C88 170 66 196 113 196"/></circle><circle class="packet" r="5"><animateMotion dur="2.4s" begin="-0.4s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear" path="M272 90C272 170 294 196 247 196"/></circle><circle class="packet" r="5"><animateMotion dur="2.4s" begin="-0.8s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear" path="M88 336C88 262 66 240 113 240"/></circle><circle class="packet relay" r="5"><animateMotion dur="3.2s" begin="-1.2s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear" path="M272 336C272 262 294 240 247 240"/></circle></g><g class="switch"><rect class="body" x="103" y="162" width="154" height="112" rx="18"/><rect class="foot" x="103" y="250" width="154" height="24"/><rect class="edge" x="103" y="162" width="154" height="112" rx="18"/><g class="ports"><rect x="107" y="186" width="12" height="18" rx="3"/><rect x="107" y="230" width="12" height="18" rx="3"/><rect x="241" y="186" width="12" height="18" rx="3"/><rect x="241" y="230" width="12" height="18" rx="3"/></g><circle class="led" style="--d:0.90s" cx="150" cy="188" r="4"/><circle class="led" style="--d:1.02s" cx="170" cy="188" r="4"/><circle class="led" style="--d:1.14s" cx="190" cy="188" r="4"/><circle class="led" style="--d:1.26s" cx="210" cy="188" r="4"/><text x="180.0" y="226" text-anchor="middle" font-size="11">10.60.56.0/24</text><text class="brand" x="180.0" y="248" text-anchor="middle" font-size="10">OpenFarLink</text></g><g class="legend" font-size="11.5"><circle cx="94" cy="302" r="5" class="dot-direct"/><text x="106" y="306"><tspan lang="zh">直连</tspan><tspan lang="en">direct</tspan></text><circle cx="168" cy="302" r="5" class="dot-relay"/><text x="180" y="306"><tspan lang="zh">经公共节点转发</tspan><tspan lang="en">via a relay</tspan></text></g><g class="tag"><rect x="6" y="18" width="164" height="72" rx="11"/><g transform="translate(18.5 40.7) scale(0.78)"><rect x="7" y="2" width="20" height="30" rx="3" fill="#fff" stroke="#142033" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><rect x="11" y="8" width="12" height="4" rx="1" fill="#142033"/><rect x="11" y="15" width="12" height="4" rx="1" fill="#142033"/><circle cx="13" cy="26" r="1.8" fill="#179c62"/><circle cx="19" cy="26" r="1.8" fill="#c9d2da"/></g><text x="55.9" y="43.9" font-size="13"><tspan lang="zh">家里<tspan class="sub"> NAS</tspan></tspan><tspan lang="en">NAS at home</tspan></text><text class="ip" x="55.9" y="61.2" font-size="11">10.60.56.2</text><text class="km" x="55.9" y="77.0" font-size="10.5"><tspan lang="zh">0 km</tspan><tspan lang="en">0 km</tspan></text></g><g class="tag"><rect x="190" y="18" width="164" height="72" rx="11"/><g transform="translate(202.5 40.7) scale(0.78)"><rect x="3" y="4" width="28" height="19" rx="2.5" fill="#fff" stroke="#142033" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><rect x="6.5" y="7.5" width="21" height="12" rx="1" fill="#d7e3f3"/><path d="M17 23V28M11 29.5H23" fill="none" stroke="#142033" stroke-width="2.2" stroke-linecap="round"/></g><text x="239.9" y="43.9" font-size="13"><tspan lang="zh">公司<tspan class="sub"> 台式机</tspan></tspan><tspan lang="en">Office desktop</tspan></text><text class="ip" x="239.9" y="61.2" font-size="11">10.60.56.3</text><text class="km" x="239.9" y="77.0" font-size="10.5"><tspan lang="zh">18 km</tspan><tspan lang="en">18 km</tspan></text></g><g class="tag"><rect x="6" y="336" width="164" height="72" rx="11"/><g transform="translate(18.5 358.7) scale(0.78)"><rect x="5" y="6" width="24" height="17" rx="2" fill="#fff" stroke="#142033" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><rect x="8.5" y="9.5" width="17" height="10" rx="1" fill="#d7e3f3"/><path d="M1 26H33L31 30H3Z" fill="#fff" stroke="#142033" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></g><text x="55.9" y="361.9" font-size="13"><tspan lang="zh">出差路上<tspan class="sub"> 笔记本</tspan></tspan><tspan lang="en">Laptop on the road</tspan></text><text class="ip" x="55.9" y="379.2" font-size="11">10.60.56.5</text><text class="km" x="55.9" y="395.0" font-size="10.5"><tspan lang="zh">高铁上，移动中</tspan><tspan lang="en">on a train, moving</tspan></text></g><g class="tag"><rect x="190" y="336" width="164" height="72" rx="11"/><g transform="translate(202.5 358.7) scale(0.78)"><rect x="2" y="6" width="30" height="23" rx="3" fill="#e4f4ec" stroke="#142033" stroke-width="2.2"/><rect x="13" y="13" width="10" height="10" rx="1.5" fill="#142033"/><path d="M6 10H28" stroke="#142033" stroke-width="2.4" stroke-dasharray="1.6 2"/><rect x="4" y="18" width="5" height="7" rx="1" fill="#c9d2da"/></g><text x="239.9" y="361.9" font-size="13"><tspan lang="zh">老家<tspan class="sub"> 树莓派</tspan></tspan><tspan lang="en">Pi at your parents'</tspan></text><text class="ip" x="239.9" y="379.2" font-size="11">10.60.56.9</text><text class="km" x="239.9" y="395.0" font-size="10.5"><tspan lang="zh">1,240 km</tspan><tspan lang="en">1,240 km</tspan></text></g></svg>
+      </div>
+    </section>
+
+    <!-- 滚动叙事：左侧的网络图固定不动，随右侧章节一步步变化。没有脚本时直接显示最终状态 -->
+    <section class="story" id="story" aria-labelledby="story-title">
+      <div class="wrap">
+        <div class="story-track">
+          <div class="story-pin">
+            <h2 id="story-title"><span lang="zh">一次连接是怎么建立的</span><span lang="en">How a connection comes together</span></h2>
+            <div class="story-body">
+              <figure class="stage" id="stage" data-step="5">
+                <svg viewBox="16 16 688 356" role="img" aria-labelledby="stage-title">
+              <title id="stage-title">家里的 NAS 和出差路上的笔记本各在自己的路由器后面，经公共节点交换地址后直接连上；打不通时经节点转发密文；最后两台设备像在同一个局域网里。The NAS at home and a laptop on the road each sit behind a router; they swap addresses through a public node and connect directly, fall back to a relay that only sees ciphertext, and end up on one LAN.</title>
+              <!-- 虚拟局域网的范围 -->
+              <g class="s-lan">
+                <rect class="lan" x="26" y="150" width="668" height="214" rx="28"/>
+                <text class="lan-name" x="50" y="176">10.60.56.0/24</text>
+              </g>
+              <!-- 地点 -->
+              <g transform="translate(150 250)"><path d="M-70-4 0-66 70-4V52Q70 58 64 58H-64Q-70 58-70 52Z" class="bk" fill="#dce8e1"/><rect x="34" y="-58" width="15" height="28" rx="2" class="bk" fill="#dce8e1"/></g>
+              <g transform="translate(570 250)"><rect x="-80" y="-42" width="160" height="90" rx="30" class="bk" fill="#e7e2d6"/><rect x="-64" y="-30" width="128" height="30" rx="11" class="bk" fill="#f3f0e8"/><circle cx="-42" cy="52" r="9" class="bk" fill="#d9d2c1"/><circle cx="42" cy="52" r="9" class="bk" fill="#d9d2c1"/></g>
+              <!-- 设备到自己的路由器 -->
+              <path class="wire" d="M170 256H220M490 256H537"/>
+              <!-- 互相看不见 -->
+              <g class="s-gap">
+                <path class="gap" d="M248 256H334M386 256H462"/>
+                <text class="note" x="360" y="261" text-anchor="middle">?</text>
+                <text class="note" x="360" y="292" text-anchor="middle"><tspan lang="zh">没有公网 IP，找不到对方</tspan><tspan lang="en">no public IP, can't find each other</tspan></text>
+              </g>
+              <!-- 经节点协调 -->
+              <g class="s-coord">
+                <path class="coord" d="M220 230L340 112M490 230L380 112"/>
+                <text class="note s-swap" x="360" y="170" text-anchor="middle"><tspan lang="zh">交换地址</tspan><tspan lang="en">swap addresses</tspan></text>
+              </g>
+              <!-- 直连 -->
+              <g class="s-direct">
+                <line class="direct" style="--len:270" x1="220" y1="256" x2="490" y2="256"/>
+              </g>
+              <!-- 转发：两端都在对称 NAT 之后 -->
+              <g class="s-relay">
+                <path class="relay" d="M220 244L360 106L490 244"/>
+                <text class="cipher" x="400" y="74">9f3a c71e 04b2</text>
+                <text class="note" x="400" y="94"><tspan lang="zh">转发者只看到密文</tspan><tspan lang="en">the relay sees only ciphertext</tspan></text>
+              </g>
+              <!-- 流动的数据包 -->
+              <g class="s-flow" aria-hidden="true">
+                <circle class="p-direct" r="5"><animateMotion dur="2s" repeatCount="indefinite" path="M220 256 L490 256"/></circle>
+                <circle class="p-direct" r="5"><animateMotion dur="2s" begin="-1s" repeatCount="indefinite" path="M490 256 L220 256"/></circle>
+              </g>
+              <g class="s-relayflow" aria-hidden="true">
+                <circle class="p-relay" r="5"><animateMotion dur="2.6s" repeatCount="indefinite" path="M220 244 L360 106 L490 244"/></circle>
+              </g>
+              <!-- 公共节点 -->
+              <g class="s-node">
+                <g transform="translate(360 78)"><rect x="-23" y="-27" width="46" height="54" rx="7" fill="#15233f"/><path d="M-13-13H4M-13 0H4M-13 13H4" stroke="#fff" stroke-opacity=".8" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="-13" r="2.4" fill="#58d39a"/><circle cx="12" cy="0" r="2.4" fill="#58d39a"/><circle cx="12" cy="13" r="2.4" fill="#58d39a"/></g>
+                <text class="tag" x="360" y="36" text-anchor="middle"><tspan lang="zh">公共节点</tspan><tspan lang="en">Public node</tspan></text>
+              </g>
+              <!-- 各自的路由器 -->
+              <g class="s-router">
+                <g transform="translate(220 256)"><path d="M-11-10-15-24M11-10 15-24" fill="none" stroke="#15233f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><rect x="-21" y="-11" width="42" height="23" rx="6" fill="#fff" stroke="#15233f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="-10" cy="1" r="2.4" fill="#1e8a5a"/><circle cx="-2" cy="1" r="2.4" fill="#c9d2da"/></g>
+                <g transform="translate(490 256)"><path d="M-11-10-15-24M11-10 15-24" fill="none" stroke="#15233f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><rect x="-21" y="-11" width="42" height="23" rx="6" fill="#fff" stroke="#15233f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="-10" cy="1" r="2.4" fill="#1e8a5a"/><circle cx="-2" cy="1" r="2.4" fill="#c9d2da"/></g>
+              </g>
+              <g transform="translate(150 256)"><rect x="-20" y="-26" width="40" height="52" rx="6" fill="#fff" stroke="#15233f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><rect x="-11" y="-15" width="22" height="7" rx="2" fill="#15233f"/><rect x="-11" y="-3" width="22" height="7" rx="2" fill="#15233f"/><circle cx="-7" cy="15" r="2.6" fill="#1e8a5a"/><circle cx="1" cy="15" r="2.6" fill="#c9d2da"/></g>
+              <g transform="translate(570 256)"><rect x="-25" y="-23" width="50" height="34" rx="4" fill="#fff" stroke="#15233f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><rect x="-20" y="-18" width="40" height="24" rx="2" fill="#d7e3f3"/><path d="M-33 11H33L30 18Q29 20 26 20H-26Q-29 20-30 18Z" fill="#fff" stroke="#15233f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></g>
+              <text class="tag" x="150" y="338" text-anchor="middle"><tspan lang="zh">家里<tspan class="sub"> NAS</tspan></tspan><tspan lang="en">NAS at home</tspan></text>
+              <text class="tag" x="570" y="338" text-anchor="middle"><tspan lang="zh">出差路上<tspan class="sub"> 笔记本</tspan></tspan><tspan lang="en">Laptop on the road</tspan></text>
+              <text class="name s-name" x="150" y="358" text-anchor="middle">nas.home.ofl.internal</text>
+              <text class="name s-name" x="570" y="358" text-anchor="middle">laptop.home.ofl.internal</text>
+            </svg>
+              </figure>
+              <div class="story-text">
+                <ol class="chapters" aria-live="polite">
+            <li data-step="1">
+              <span class="num">01</span>
+              <h3 lang="zh">各在各的路由器后面</h3><h3 lang="en">Each behind its own router</h3>
+              <p lang="zh">家里、公司、路上、老家，每台设备都在自己的 NAT 之后，没有公网 IP，谁也找不到谁。</p>
+              <p lang="en">At home, at the office, on the road, at your parents': every device sits behind its own NAT with no public IP, and none can find the others.</p>
+            </li>
+            <li data-step="2">
+              <span class="num">02</span>
+              <h3 lang="zh">经公共节点互相找到</h3><h3 lang="en">Finding each other through a node</h3>
+              <p lang="zh">每台设备与两三个协助节点保持连接，只登记每天更换、只有成员能算出的匿名标识。节点帮双方交换地址，却认不出你是谁。</p>
+              <p lang="en">Each device stays connected to two or three helper nodes and registers only anonymous identifiers that change daily. The nodes help peers swap addresses without learning who you are.</p>
+            </li>
+            <li data-step="3">
+              <span class="num">03</span>
+              <h3 lang="zh">同时打洞，直接连上</h3><h3 lang="en">Punching through, directly</h3>
+              <p lang="zh">双方同时向对方的候选地址发包，穿过各自的 NAT。打通之后，数据不再经过任何人。</p>
+              <p lang="en">Both sides send to each other's candidate addresses at the same moment and punch through their NATs. From then on, traffic passes through no one else.</p>
+            </li>
+            <li data-step="4">
+              <span class="num">04</span>
+              <h3 lang="zh">打不通，就转发密文</h3><h3 lang="en">Relayed, but only as ciphertext</h3>
+              <p lang="zh">两端都在对称 NAT 之后时，改由你自己的设备或志愿者的公共节点转发。转发的是端到端加密的 QUIC 包，转发者看不到内容，也冒充不了任何一方。</p>
+              <p lang="en">When both ends sit behind symmetric NAT, your own device or a volunteer public node relays end-to-end encrypted QUIC packets. The relay can neither read them nor impersonate anyone.</p>
+            </li>
+            <li data-step="5">
+              <span class="num">05</span>
+              <h3 lang="zh">就像插在同一台路由器上</h3><h3 lang="en">As if on the same router</h3>
+              <p lang="zh">每台设备得到固定的虚拟 IP 和名字。远程桌面、文件共享、SSH 照常使用，日常用的程序不需要任何改动。</p>
+              <p lang="en">Every device gets a fixed virtual IP and a name. Remote desktop, file sharing and SSH just work, and your everyday programs need no changes.</p>
+            </li>
+          </ol>
+                <ol class="dots"><li><button type="button" data-go="1"><span class="n">01</span><span lang="zh">各在各的路由器后面</span><span lang="en">Each behind its own router</span></button></li><li><button type="button" data-go="2"><span class="n">02</span><span lang="zh">经公共节点互相找到</span><span lang="en">Finding each other through a node</span></button></li><li><button type="button" data-go="3"><span class="n">03</span><span lang="zh">同时打洞，直接连上</span><span lang="en">Punching through, directly</span></button></li><li><button type="button" data-go="4"><span class="n">04</span><span lang="zh">打不通，就转发密文</span><span lang="en">Relayed, but only as ciphertext</span></button></li><li><button type="button" data-go="5"><span class="n">05</span><span lang="zh">就像插在同一台路由器上</span><span lang="en">As if on the same router</span></button></li></ol>
+              </div>
+            </div>
           </div>
         </div>
-
-        <figure style="margin:0">
-          <svg class="map animate" viewBox="0 0 580 400" role="img" aria-labelledby="map-title">
-            <title id="map-title">四台位于不同地点的设备：先经公共节点协调，三对打通直连，一对经节点转发。Four devices in different places coordinate through a public node; three pairs connect directly and one pair is relayed.</title>
-            <!-- 协调 -->
-            <line class="coord coord-fade" style="--i:0" x1="100" y1="180" x2="280" y2="64"/>
-            <line class="coord coord-fade" style="--i:1" x1="460" y1="170" x2="280" y2="64"/>
-            <line class="coord coord-fade" style="--i:2" x1="130" y1="330" x2="280" y2="64"/>
-            <line class="coord coord-fade" style="--i:3" x1="440" y1="320" x2="280" y2="64"/>
-            <!-- 直连 -->
-            <line class="direct" style="--i:0;--len:362" x1="100" y1="180" x2="460" y2="170"/>
-            <line class="direct" style="--i:1;--len:154" x1="100" y1="180" x2="130" y2="330"/>
-            <line class="direct" style="--i:2;--len:152" x1="460" y1="170" x2="440" y2="320"/>
-            <!-- 转发：两端都在对称 NAT 之后 -->
-            <path class="relay" d="M130 330 L280 64 L440 320"/>
-            <!-- 公共节点 -->
-            <rect class="node" x="268" y="52" width="24" height="24" transform="rotate(45 280 64)"/>
-            <text x="280" y="30" text-anchor="middle"><tspan lang="zh">公共节点</tspan><tspan lang="en">Public node</tspan></text>
-            <!-- 设备，虚线框代表各自的路由器 -->
-            <rect class="nat" x="70" y="152" width="60" height="56" rx="8"/>
-            <circle class="device" cx="100" cy="180" r="12"/>
-            <text x="94" y="234" text-anchor="end"><tspan lang="zh">家里的 NAS</tspan><tspan lang="en">NAS at home</tspan></text>
-            <rect class="nat" x="430" y="142" width="60" height="56" rx="8"/>
-            <circle class="device" cx="460" cy="170" r="12"/>
-            <text x="468" y="224" text-anchor="start"><tspan lang="zh">公司的电脑</tspan><tspan lang="en">Office desktop</tspan></text>
-            <rect class="nat" x="100" y="302" width="60" height="56" rx="8"/>
-            <circle class="device" cx="130" cy="330" r="12"/>
-            <text x="130" y="380" text-anchor="middle"><tspan lang="zh">出差的笔记本</tspan><tspan lang="en">Laptop on the road</tspan></text>
-            <rect class="nat" x="410" y="292" width="60" height="56" rx="8"/>
-            <circle class="device" cx="440" cy="320" r="12"/>
-            <text x="440" y="370" text-anchor="middle"><tspan lang="zh">老家的树莓派</tspan><tspan lang="en">Pi at your parents'</tspan></text>
-          </svg>
-          <ul class="legend">
-            <li><svg viewBox="0 0 34 8" aria-hidden="true"><line x1="2" y1="4" x2="32" y2="4" class="coord"/></svg><span lang="zh">经节点协调</span><span lang="en">Coordination via a node</span></li>
-            <li><svg viewBox="0 0 34 8" aria-hidden="true"><line x1="2" y1="4" x2="32" y2="4" class="direct"/></svg><span lang="zh">打洞后直连</span><span lang="en">Direct, after hole punching</span></li>
-            <li><svg viewBox="0 0 34 8" aria-hidden="true"><line x1="2" y1="4" x2="32" y2="4" class="relay"/></svg><span lang="zh">无法直连时经节点转发</span><span lang="en">Relayed when no direct path exists</span></li>
-            <li><svg viewBox="0 0 34 8" aria-hidden="true"><rect x="2" y="1" width="30" height="6" rx="2" class="nat"/></svg><span lang="zh">各自的路由器（NAT）</span><span lang="en">Each site's router (NAT)</span></li>
-          </ul>
-        </figure>
       </div>
-    </div>
+    </section>
 
     <section class="block" id="video">
       <div class="wrap">
@@ -192,51 +268,61 @@
         <p class="lead" lang="en">Every device gets a fixed virtual IP and a name. The programs you already use need no changes.</p>
         <ul class="features">
           <li>
+            <svg class="art" viewBox="0 0 320 120" aria-hidden="true"><path d="M110 22V98" stroke="#97a6bc" stroke-width="2" stroke-dasharray="4 5"/><text class="t s" x="110" y="112" text-anchor="middle">NAT</text><path d="M210 22V98" stroke="#97a6bc" stroke-width="2" stroke-dasharray="4 5"/><text class="t s" x="210" y="112" text-anchor="middle">NAT</text><path d="M78 60H242" stroke="#179c62" stroke-width="5" stroke-linecap="round"/><circle r="5" fill="#179c62" stroke="#fff" stroke-width="2"><animateMotion dur="2.2s" repeatCount="indefinite" path="M78 60H242"/></circle><g transform="translate(34 42) scale(1.2)"><rect x="5" y="6" width="24" height="17" rx="2" fill="#fff" stroke="#142033" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><rect x="8.5" y="9.5" width="17" height="10" rx="1" fill="#d7e3f3"/><path d="M1 26H33L31 30H3Z" fill="#fff" stroke="#142033" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></g><g transform="translate(248 40) scale(1.2)"><rect x="7" y="2" width="20" height="30" rx="3" fill="#fff" stroke="#142033" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><rect x="11" y="8" width="12" height="4" rx="1" fill="#142033"/><rect x="11" y="15" width="12" height="4" rx="1" fill="#142033"/><circle cx="13" cy="26" r="1.8" fill="#179c62"/><circle cx="19" cy="26" r="1.8" fill="#c9d2da"/></g></svg>
             <h3 lang="zh">优先直连</h3><h3 lang="en">Direct connections first</h3>
             <p lang="zh">穿过各自的 NAT 直接通信。对很多对称 NAT 也能用端口预测和端口碰撞打通，并会使用路由器的端口映射和 IPv6。</p>
             <p lang="en">Devices punch through NAT, including many symmetric NATs via port prediction and port collision, and use router port mapping and IPv6 when available.</p>
           </li>
           <li>
+            <svg class="art" viewBox="0 0 320 120" aria-hidden="true"><path d="M70 88Q160 0 250 88" fill="none" stroke="#3b74e6" stroke-width="4.5" stroke-dasharray="1 9" stroke-linecap="round"/><rect x="138" y="18" width="44" height="40" rx="8" fill="#24344f"/><path d="M151 36v-5a9 9 0 0 1 18 0v5" fill="none" stroke="#fff" stroke-width="2.4"/><rect x="147" y="35" width="26" height="16" rx="3" fill="#fff"/><text class="t mono b" x="160" y="80" text-anchor="middle">9f3a c71e 04b2</text><g transform="translate(36 76) scale(1.1)"><rect x="5" y="6" width="24" height="17" rx="2" fill="#fff" stroke="#142033" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><rect x="8.5" y="9.5" width="17" height="10" rx="1" fill="#d7e3f3"/><path d="M1 26H33L31 30H3Z" fill="#fff" stroke="#142033" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></g><g transform="translate(248 74) scale(1.1)"><rect x="3" y="4" width="28" height="19" rx="2.5" fill="#fff" stroke="#142033" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><rect x="6.5" y="7.5" width="21" height="12" rx="1" fill="#d7e3f3"/><path d="M17 23V28M11 29.5H23" fill="none" stroke="#142033" stroke-width="2.2" stroke-linecap="round"/></g></svg>
             <h3 lang="zh">转发者看不到内容</h3><h3 lang="en">Relays see only ciphertext</h3>
             <p lang="zh">无法直连时，由你自己的设备或志愿者的公共节点转发端到端加密的 QUIC 包。</p>
             <p lang="en">When no direct path exists, your own devices or volunteer public nodes forward end-to-end encrypted QUIC packets.</p>
           </li>
           <li>
+            <svg class="art" viewBox="0 0 320 120" aria-hidden="true"><rect x="24" y="22" width="186" height="76" rx="9" fill="#142033"/><circle cx="38" cy="34" r="3" fill="#ff6b5e"/><circle cx="48" cy="34" r="3" fill="#f5bf4f"/><circle cx="58" cy="34" r="3" fill="#3ddc8a"/><text class="t mono w" x="36" y="62" text-anchor="start">$ ssh nas.home</text><text class="t mono w" x="36" y="82" text-anchor="start">  .ofl.internal</text><path d="M218 60H250" stroke="#179c62" stroke-width="4" stroke-linecap="round"/><path d="M244 52l9 8-9 8" fill="none" stroke="#179c62" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(258 38) scale(1.3)"><rect x="7" y="2" width="20" height="30" rx="3" fill="#fff" stroke="#142033" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><rect x="11" y="8" width="12" height="4" rx="1" fill="#142033"/><rect x="11" y="15" width="12" height="4" rx="1" fill="#142033"/><circle cx="13" cy="26" r="1.8" fill="#179c62"/><circle cx="19" cy="26" r="1.8" fill="#c9d2da"/></g></svg>
             <h3 lang="zh">用名字访问</h3><h3 lang="en">Names, not addresses</h3>
             <p lang="zh"><code>ssh nas.home.ofl.internal</code> 在每台成员上都能用。只接管 <code>.ofl.internal</code>，不影响原有的 DNS。</p>
             <p lang="en"><code>ssh nas.home.ofl.internal</code> works on every member. Only <code>.ofl.internal</code> is handled; your other DNS is untouched.</p>
           </li>
           <li>
+            <svg class="art" viewBox="0 0 320 120" aria-hidden="true"><path d="M84 40H214" stroke="#179c62" stroke-width="4" stroke-linecap="round"/><path d="M84 82H186" stroke="#97a6bc" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 8"/><path d="M206 12l22 8v18c0 16-10 26-22 31-12-5-22-15-22-31V20Z" transform="translate(0 20)" fill="#e4f4ec" stroke="#142033" stroke-width="2.2" stroke-linejoin="round"/><path d="M197 54l7 7 12-14" fill="none" stroke="#179c62" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M172 76l12 12M184 76l-12 12" stroke="#d9534f" stroke-width="3.2" stroke-linecap="round"/><g transform="translate(40 22) scale(1.0)"><rect x="10" y="2" width="14" height="30" rx="3.5" fill="#fff" stroke="#142033" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><rect x="12.5" y="6" width="9" height="19" rx="1" fill="#d7e3f3"/><path d="M15.5 28.5H18.5" stroke="#142033" stroke-width="2" stroke-linecap="round"/></g><g transform="translate(40 66) scale(1.0)"><rect x="5" y="6" width="24" height="17" rx="2" fill="#fff" stroke="#142033" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><rect x="8.5" y="9.5" width="17" height="10" rx="1" fill="#d7e3f3"/><path d="M1 26H33L31 30H3Z" fill="#fff" stroke="#142033" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></g><g transform="translate(250 40) scale(1.2)"><rect x="7" y="2" width="20" height="30" rx="3" fill="#fff" stroke="#142033" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><rect x="11" y="8" width="12" height="4" rx="1" fill="#142033"/><rect x="11" y="15" width="12" height="4" rx="1" fill="#142033"/><circle cx="13" cy="26" r="1.8" fill="#179c62"/><circle cx="19" cy="26" r="1.8" fill="#c9d2da"/></g></svg>
             <h3 lang="zh">访问控制</h3><h3 lang="en">Access control</h3>
             <p lang="zh">默认允许或默认拒绝，按设备、归属标签、协议和端口设定规则，由接收方执行。</p>
             <p lang="en">Default-allow or default-deny, with rules by device, owner tag, protocol and port, enforced by the receiving device.</p>
           </li>
           <li>
+            <svg class="art" viewBox="0 0 320 120" aria-hidden="true"><path d="M130 104V48L200 14L270 48V104Z" fill="#fff" stroke="#142033" stroke-width="2.2" stroke-linejoin="round"/><path d="M66 70H142" stroke="#179c62" stroke-width="4" stroke-linecap="round"/><path d="M182 70H196M212 64V54M212 84V94" stroke="#97a6bc" stroke-width="2.5" stroke-linecap="round"/><g transform="translate(22 54) scale(1.1)"><rect x="5" y="6" width="24" height="17" rx="2" fill="#fff" stroke="#142033" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><rect x="8.5" y="9.5" width="17" height="10" rx="1" fill="#d7e3f3"/><path d="M1 26H33L31 30H3Z" fill="#fff" stroke="#142033" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></g><g transform="translate(146 52) scale(1.05)"><rect x="7" y="2" width="20" height="30" rx="3" fill="#fff" stroke="#142033" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><rect x="11" y="8" width="12" height="4" rx="1" fill="#142033"/><rect x="11" y="15" width="12" height="4" rx="1" fill="#142033"/><circle cx="13" cy="26" r="1.8" fill="#179c62"/><circle cx="19" cy="26" r="1.8" fill="#c9d2da"/></g><g transform="translate(196 30)"><rect x="4" y="8" width="26" height="14" rx="3" fill="#fff" stroke="#142033" stroke-width="2.2"/><rect x="9" y="2" width="16" height="7" fill="#fff" stroke="#142033" stroke-width="2"/><rect x="9" y="19" width="16" height="6" fill="#d7e3f3" stroke="#142033" stroke-width="2"/></g><g transform="translate(198 78)"><rect x="3" y="4" width="22" height="16" rx="4" fill="#fff" stroke="#142033" stroke-width="2.2"/><circle cx="14" cy="12" r="4.5" fill="#142033"/><path d="M14 20V26M8 26H20" stroke="#142033" stroke-width="2.2" stroke-linecap="round"/></g><text class="t s" x="278" y="50" text-anchor="start"><tspan lang="zh">打印机</tspan><tspan lang="en">printer</tspan></text><text class="t s" x="278" y="98" text-anchor="start"><tspan lang="zh">摄像头</tspan><tspan lang="en">camera</tspan></text></svg>
             <h3 lang="zh">访问整个家庭局域网</h3><h3 lang="en">Reach a whole home LAN</h3>
             <p lang="zh">经一台成员设备访问它所在局域网中的打印机、摄像头，这些设备不需要安装任何东西。</p>
             <p lang="en">Reach printers and cameras on a member's LAN through that member, with nothing installed on them.</p>
           </li>
           <li>
+            <svg class="art" viewBox="0 0 320 120" aria-hidden="true"><rect x="20" y="42" width="116" height="36" rx="18" fill="#fff" stroke="#142033" stroke-width="2.2"/><text class="t mono" x="78" y="66" text-anchor="middle">localhost:8080</text><rect x="184" y="42" width="116" height="36" rx="18" fill="#e4f4ec" stroke="#179c62" stroke-width="2.2"/><text class="t mono" x="242" y="66" text-anchor="middle">nas:80</text><path d="M142 60H174" stroke="#179c62" stroke-width="4" stroke-linecap="round"/><path d="M168 52l9 8-9 8" fill="none" stroke="#179c62" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><text class="t s" x="78" y="100" text-anchor="middle"><tspan lang="zh">本机</tspan><tspan lang="en">this computer</tspan></text><text class="t s" x="242" y="100" text-anchor="middle"><tspan lang="zh">远端设备</tspan><tspan lang="en">remote device</tspan></text></svg>
             <h3 lang="zh">端口转发</h3><h3 lang="en">Port forwarding</h3>
             <p lang="zh">不改网卡设置，把本机端口映射到远端设备的端口。</p>
             <p lang="en">Map a local port to a port on a remote device without changing network settings.</p>
           </li>
           <li>
+            <svg class="art" viewBox="0 0 320 120" aria-hidden="true"><path d="M20 104V52L70 24L120 52V104Z" fill="#fff" stroke="#142033" stroke-width="2.2" stroke-linejoin="round"/><path d="M200 104V52L250 24L300 52V104Z" fill="#fff" stroke="#142033" stroke-width="2.2" stroke-linejoin="round"/><path d="M126 74H194" stroke="#179c62" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/><g transform="translate(53 58) scale(1.0)"><rect x="10" y="2" width="14" height="30" rx="3.5" fill="#fff" stroke="#142033" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><rect x="12.5" y="6" width="9" height="19" rx="1" fill="#d7e3f3"/><path d="M15.5 28.5H18.5" stroke="#142033" stroke-width="2" stroke-linecap="round"/></g><g transform="translate(228 58)"><rect x="0" y="2" width="44" height="28" rx="3" fill="#d7e3f3" stroke="#142033" stroke-width="2.2"/><path d="M16 36H28" stroke="#142033" stroke-width="2.2" stroke-linecap="round"/></g><path d="M98 56a12 12 0 0 1 0 18M106 50a20 20 0 0 1 0 30" fill="none" stroke="#179c62" stroke-width="2.5" stroke-linecap="round"/><path d="M222 56a12 12 0 0 0 0 18M214 50a20 20 0 0 0 0 30" fill="none" stroke="#179c62" stroke-width="2.5" stroke-linecap="round"/></svg>
             <h3 lang="zh">跨地点的局域网发现</h3><h3 lang="en">LAN discovery across sites</h3>
             <p lang="zh">可选择转发 mDNS、SSDP 和指定端口的广播，让投屏和打印机发现跨地点工作。</p>
             <p lang="en">Optionally forward mDNS, SSDP and chosen broadcasts, so casting and printer discovery work between locations.</p>
           </li>
           <li>
+            <svg class="art" viewBox="0 0 320 120" aria-hidden="true"><rect x="14" y="18" width="160" height="86" rx="22" fill="#e4f4ec" stroke="#179c62" stroke-width="2"/><rect x="146" y="18" width="160" height="86" rx="22" fill="#e6eefc" stroke="#3b74e6" stroke-width="2" fill-opacity=".85"/><text class="t s g" x="34" y="40" text-anchor="start"><tspan lang="zh">家庭</tspan><tspan lang="en">family</tspan></text><text class="t s bl" x="286" y="40" text-anchor="end"><tspan lang="zh">工作</tspan><tspan lang="en">work</tspan></text><g transform="translate(36 52) scale(1.05)"><rect x="7" y="2" width="20" height="30" rx="3" fill="#fff" stroke="#142033" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><rect x="11" y="8" width="12" height="4" rx="1" fill="#142033"/><rect x="11" y="15" width="12" height="4" rx="1" fill="#142033"/><circle cx="13" cy="26" r="1.8" fill="#179c62"/><circle cx="19" cy="26" r="1.8" fill="#c9d2da"/></g><g transform="translate(86 52) scale(1.05)"><rect x="10" y="2" width="14" height="30" rx="3.5" fill="#fff" stroke="#142033" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><rect x="12.5" y="6" width="9" height="19" rx="1" fill="#d7e3f3"/><path d="M15.5 28.5H18.5" stroke="#142033" stroke-width="2" stroke-linecap="round"/></g><g transform="translate(143 48) scale(1.1)"><rect x="5" y="6" width="24" height="17" rx="2" fill="#fff" stroke="#142033" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><rect x="8.5" y="9.5" width="17" height="10" rx="1" fill="#d7e3f3"/><path d="M1 26H33L31 30H3Z" fill="#fff" stroke="#142033" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></g><g transform="translate(206 52) scale(1.05)"><rect x="3" y="4" width="28" height="19" rx="2.5" fill="#fff" stroke="#142033" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><rect x="6.5" y="7.5" width="21" height="12" rx="1" fill="#d7e3f3"/><path d="M17 23V28M11 29.5H23" fill="none" stroke="#142033" stroke-width="2.2" stroke-linecap="round"/></g><g transform="translate(256 52) scale(1.05)"><rect x="3" y="11" width="28" height="13" rx="5" fill="#fff" stroke="#142033" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="25" cy="17.5" r="1.8" fill="#179c62"/><path d="M8 27H26" stroke="#c9d2da" stroke-width="2" stroke-linecap="round"/></g></svg>
             <h3 lang="zh">多个互相隔离的网络</h3><h3 lang="en">Several isolated networks</h3>
             <p lang="zh">一台设备可以同时加入家庭和工作两个网络，两者互相看不到。</p>
             <p lang="en">One device can join a family network and a work network that cannot see each other.</p>
           </li>
           <li>
+            <svg class="art" viewBox="0 0 320 120" aria-hidden="true"><rect x="20" y="16" width="134" height="90" rx="10" fill="#fff" stroke="#142033" stroke-width="2.2"/><circle cx="38" cy="36" r="5" fill="#179c62"/><text class="t b2" x="50" y="41" text-anchor="start">home</text><circle cx="38" cy="62" r="3.5" fill="#179c62"/><rect x="50" y="58" width="80" height="8" rx="4" fill="#dde4ec"/><circle cx="38" cy="78" r="3.5" fill="#179c62"/><rect x="50" y="74" width="64" height="8" rx="4" fill="#dde4ec"/><circle cx="38" cy="94" r="3.5" fill="#3b74e6"/><rect x="50" y="90" width="72" height="8" rx="4" fill="#dde4ec"/><rect x="168" y="16" width="134" height="90" rx="10" fill="#142033"/><text class="t mono w" x="182" y="44" text-anchor="start">$ ofl status</text><text class="t mono gg" x="182" y="66" text-anchor="start">nas   direct</text><text class="t mono bb" x="182" y="86" text-anchor="start">pi    relay</text></svg>
             <h3 lang="zh">桌面程序和命令行</h3><h3 lang="en">Desktop app and CLI</h3>
             <p lang="zh">托盘程序支持中文和英文；命令行 <code>ofl</code> 可以完成全部操作。</p>
             <p lang="en">A tray app in English and Chinese, and the <code>ofl</code> command line for everything.</p>
           </li>
           <li>
+            <svg class="art" viewBox="0 0 320 120" aria-hidden="true"><g transform="translate(26 70) scale(1.0)"><rect x="5" y="6" width="24" height="17" rx="2" fill="#fff" stroke="#142033" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><rect x="8.5" y="9.5" width="17" height="10" rx="1" fill="#d7e3f3"/><path d="M1 26H33L31 30H3Z" fill="#fff" stroke="#142033" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></g><g transform="translate(266 70) scale(1.0)"><rect x="2" y="6" width="30" height="23" rx="3" fill="#e4f4ec" stroke="#142033" stroke-width="2.2"/><rect x="13" y="13" width="10" height="10" rx="1.5" fill="#142033"/><path d="M6 10H28" stroke="#142033" stroke-width="2.4" stroke-dasharray="1.6 2"/><rect x="4" y="18" width="5" height="7" rx="1" fill="#c9d2da"/></g><path d="M66 86H258" stroke="#3b74e6" stroke-width="3.5" stroke-dasharray="1 8" stroke-linecap="round"/><rect x="54" y="12" width="212" height="46" rx="12" fill="#fff" stroke="#142033" stroke-width="2.2"/><path d="M150 58l10 10 10-10" fill="#fff" stroke="#142033" stroke-width="2.2" stroke-linejoin="round"/><path d="M151 56.5H169" stroke="#fff" stroke-width="3"/><circle cx="76" cy="35" r="10" fill="#3b74e6"/><text class="t w b2" x="76" y="40" text-anchor="middle">i</text><text class="t s2" x="94" y="40" text-anchor="start"><tspan lang="zh">双方都在对称 NAT 之后</tspan><tspan lang="en">both behind symmetric NAT</tspan></text></svg>
             <h3 lang="zh">说明原因</h3><h3 lang="en">Explains failures</h3>
             <p lang="zh">使用转发或连接失败时，告诉你原因和解决办法，例如“双方都在对称 NAT 之后”。</p>
             <p lang="en">When traffic is relayed or a connection fails, it tells you why, for example "both sides are behind symmetric NAT", and what would help.</p>
@@ -456,16 +542,16 @@
         <p class="lead" lang="en">Install it on each device, create a network on one of them, then add the others.</p>
         <!-- 发布新版本时，更新下面链接和命令中的版本号 -->
         <div class="downloads">
-          <div>
-            <h3>Windows</h3>
+          <div data-os="windows">
+            <h3><svg class="os-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 6.2 13.6 4.7V15H3ZM15.1 4.5 29 2.6V15H15.1ZM3 16.6H13.6V27L3 25.5ZM15.1 16.6H29V29.1L15.1 27.2Z"/></svg>Windows</h3>
             <p lang="zh">含桌面程序，以管理员身份运行安装。</p>
             <p lang="en">Includes the desktop app. Run as administrator.</p>
             <div class="actions">
               <a class="button primary" href="https://github.com/ksamwang/OpenFarLink/releases/download/v0.3.0/OpenFarLink-0.3.0-windows-x86_64-setup.exe"><span lang="zh">下载安装程序</span><span lang="en">Download installer</span></a>
             </div>
           </div>
-          <div>
-            <h3>macOS</h3>
+          <div data-os="macos">
+            <h3><svg class="os-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 9.6c-1.6 0-2.9-1-4.6-1-3.1 0-5.9 2.6-5.9 7 0 5.3 3.6 11.4 6.4 11.4 1.5 0 2.3-.9 4.1-.9s2.6.9 4.1.9c2.1 0 4.1-3.3 5.2-6.2-2.4-1.1-3.6-3.2-3.6-5.4 0-2 1.1-3.7 2.8-4.7-1.3-1.5-2.8-2.1-4.1-2.1-1.7 0-3 1-4.4 1Z"/><path d="M16.3 7.6c-.1-2.6 1.9-4.8 4.4-5.1.2 2.6-1.9 5-4.4 5.1Z"/></svg>macOS</h3>
             <p lang="zh">含桌面程序，支持 Apple 芯片和 Intel 芯片。首次打开被拦截时，在“系统设置 → 隐私与安全性”中点“仍要打开”。</p>
             <p lang="en">Includes the desktop app, for Apple silicon and Intel. If macOS blocks it the first time, choose "Open Anyway" in System Settings → Privacy &amp; Security.</p>
             <div class="actions">
@@ -473,16 +559,16 @@
               <a class="button secondary" href="https://github.com/ksamwang/OpenFarLink/releases/download/v0.3.0/OpenFarLink-0.3.0-macos-universal.dmg"><span lang="zh">下载 .dmg</span><span lang="en">Download .dmg</span></a>
             </div>
           </div>
-          <div>
-            <h3>Android</h3>
+          <div data-os="android">
+            <h3><svg class="os-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 25a12 12 0 0 1 24 0Z"/><path d="M9.6 15.2 7.2 11M22.4 15.2l2.4-4.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="11.6" cy="20" r="1.6" fill="#fff"/><circle cx="20.4" cy="20" r="1.6" fill="#fff"/></svg>Android</h3>
             <p lang="zh">需要 Android 10 以上、64 位 ARM 处理器。运行时会占用手机的 VPN，其他 VPN 应用会断开。</p>
             <p lang="en">Android 10 or later on a 64-bit ARM phone. It uses the phone's VPN slot, so other VPN apps disconnect while it runs.</p>
             <div class="actions">
               <a class="button primary" href="https://github.com/ksamwang/OpenFarLink/releases/download/v0.3.0/OpenFarLink-0.3.0-android-arm64.apk"><span lang="zh">下载 APK</span><span lang="en">Download APK</span></a>
             </div>
           </div>
-          <div>
-            <h3>Linux</h3>
+          <div data-os="linux">
+            <h3><svg class="os-icon" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="9.5" r="6.5"/><ellipse cx="16" cy="19" rx="8.6" ry="10"/><ellipse cx="16" cy="21" rx="5.4" ry="6.8" fill="#fff"/><circle cx="13.8" cy="8.8" r="1.7" fill="#fff"/><circle cx="18.2" cy="8.8" r="1.7" fill="#fff"/><circle cx="14.1" cy="9.1" r=".8"/><circle cx="17.9" cy="9.1" r=".8"/><path d="M13.6 11.8q2.4-1.4 4.8 0-2.4 2.6-4.8 0Z" fill="#f0a830"/><ellipse cx="11" cy="29" rx="3.8" ry="1.7" fill="#f0a830"/><ellipse cx="21" cy="29" rx="3.8" ry="1.7" fill="#f0a830"/></svg>Linux</h3>
             <p lang="zh">命令行版，需要 glibc 2.17 以上。</p>
             <p lang="en">Command line, glibc 2.17 or later.</p>
             <div class="actions">

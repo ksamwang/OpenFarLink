@@ -1,17 +1,26 @@
+/* OpenFarLink 主页
+   主题：“再远的设备，也像插在同一台交换机上”。
+   页面是浅色的，只有讲连接过程的一段用交换机的深色；网线、指示灯、设备标签贯穿全页。 */
+
 :root {
-  --paper: #eef2f4;
+  --bg: #edf1f5;
   --panel: #ffffff;
-  --ink: #15233f;
-  --muted: #55627a;
-  --line: #c9d2da;
-  --direct: #1e8a5a;
-  --relay: #2f6fd6;
-  --coord: #8a97a6;
-  --display: "Bahnschrift", "DIN Alternate", "DIN Next", "Roboto Condensed", "Arial Narrow", sans-serif;
-  --body: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
-    "Noto Sans CJK SC", sans-serif;
-  --mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-  --measure: 68ch;
+  --ink: #142033;
+  --muted: #5d6b82;
+  --rule: #d3dbe4;
+  --cable: #2a3953;
+  --rack: #142033;
+  --rack-deep: #0e1828;
+  --rack-text: #e6ecf4;
+  --rack-muted: #97a6bc;
+  --led: #3ddc8a;
+  --direct: #179c62;
+  --relay: #3b74e6;
+  --body: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Segoe UI", "Microsoft YaHei",
+    "Noto Sans CJK SC", system-ui, sans-serif;
+  --mono: "SF Mono", ui-monospace, "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --top: 64px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 *,
@@ -22,11 +31,12 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: var(--top);
 }
 
 body {
   margin: 0;
-  background: var(--paper);
+  background: var(--bg);
   color: var(--ink);
   font: 17px/1.7 var(--body);
   -webkit-text-size-adjust: 100%;
@@ -38,27 +48,36 @@ html[data-lang="en"] [lang="zh"] {
   display: none !important;
 }
 
+.wrap {
+  width: min(1180px, 100% - 64px);
+  margin-inline: auto;
+}
+
 a {
   color: var(--relay);
   text-underline-offset: 0.2em;
 }
 
-a:focus-visible,
-button:focus-visible {
+:focus-visible {
   outline: 3px solid var(--relay);
   outline-offset: 3px;
-  border-radius: 2px;
+  border-radius: 4px;
 }
 
-code,
-pre {
-  font-family: var(--mono);
-  font-size: 0.88em;
+code {
+  font: 0.9em var(--mono);
 }
 
-.wrap {
-  width: min(1120px, 100% - 40px);
-  margin-inline: auto;
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+h3 {
+  margin: 0 0 8px;
+  font-size: 19px;
+  line-height: 1.4;
 }
 
 /* 页头 */
@@ -66,26 +85,27 @@ pre {
   position: sticky;
   top: 0;
   z-index: 10;
-  background: rgba(238, 242, 244, 0.92);
-  backdrop-filter: blur(8px);
-  border-bottom: 1px solid var(--line);
+  background: rgba(237, 241, 245, 0.88);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
 }
 
 .top .wrap {
   display: flex;
   align-items: center;
   gap: 28px;
-  height: 60px;
+  height: var(--top);
 }
 
 .brand {
   display: flex;
   align-items: center;
   gap: 10px;
+  margin-right: auto;
   color: var(--ink);
+  font-weight: 700;
+  font-size: 18px;
   text-decoration: none;
-  font: 600 21px/1 var(--display);
-  letter-spacing: 0.01em;
 }
 
 .brand svg {
@@ -95,14 +115,13 @@ pre {
 
 .nav {
   display: flex;
-  gap: 22px;
-  margin-left: auto;
+  gap: 26px;
+  font-size: 15px;
 }
 
 .nav a {
   color: var(--muted);
   text-decoration: none;
-  font-size: 15px;
 }
 
 .nav a:hover {
@@ -110,12 +129,12 @@ pre {
 }
 
 .lang {
-  border: 1px solid var(--line);
-  background: var(--panel);
+  padding: 6px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: transparent;
   color: var(--ink);
-  font: 14px/1 var(--body);
-  padding: 8px 12px;
-  border-radius: 6px;
+  font: 14px var(--body);
   cursor: pointer;
 }
 
@@ -123,41 +142,17 @@ pre {
   border-color: var(--ink);
 }
 
-/* 首屏 */
-.hero .wrap {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-  gap: 48px;
-  align-items: center;
-  padding-block: 72px 56px;
+.get {
+  padding: 7px 16px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
 }
 
-.hero h1 {
-  margin: 0 0 22px;
-  font: 600 clamp(38px, 5.4vw, 64px) / 1.08 var(--display);
-  letter-spacing: -0.01em;
-}
-
-.hero h1[lang="zh"] {
-  font-family: var(--body);
-  font-size: clamp(34px, 4.4vw, 54px);
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  line-height: 1.25;
-  word-break: keep-all;
-}
-
-.hero h1 {
-  text-wrap: balance;
-}
-
-.hero p {
-  margin: 0 0 30px;
-  max-width: 34em;
-  color: var(--muted);
-  font-size: 19px;
-}
-
+/* 按钮 */
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -167,10 +162,13 @@ pre {
 .button {
   display: inline-block;
   padding: 12px 22px;
-  border-radius: 6px;
-  border: 1px solid var(--ink);
-  font-weight: 600;
+  border: 1.5px solid var(--ink);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  font-weight: 700;
   text-decoration: none;
+  transition: transform 0.15s var(--ease);
 }
 
 .button.primary {
@@ -178,117 +176,210 @@ pre {
   color: #fff;
 }
 
-.button.secondary {
-  color: var(--ink);
-}
-
 .button:hover {
-  filter: brightness(1.15);
+  transform: translateY(-1px);
 }
 
-.map {
-  width: 100%;
-  height: auto;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 14px;
+.button:active {
+  transform: none;
 }
 
-.legend {
+/* 首屏：标题居中，下面是四根网线插进同一台交换机 */
+/* 首屏正好占满一屏：文字在上，插图用掉剩下的高度 */
+.hero {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px 22px;
-  margin: 14px 4px 0;
-  padding: 0;
-  list-style: none;
+  flex-direction: column;
+  height: max(calc(100vh - var(--top)), 620px);
+  height: max(calc(100svh - var(--top)), 620px);
+  padding-top: clamp(24px, 6vh, 72px);
+  text-align: center;
+  overflow: hidden;
+}
+
+.hero h1 {
+  margin: 0 auto 20px;
+  font-size: clamp(38px, 5vw, 66px);
+  font-weight: 800;
+  line-height: 1.14;
+  letter-spacing: 0.01em;
+}
+
+.hero h1[lang="en"] {
+  letter-spacing: -0.02em;
+}
+
+/* 标题只在逗号处换行，不会把词拆开 */
+.hero h1 .line {
+  display: inline-block;
+}
+
+.hero p {
+  max-width: 36em;
+  text-wrap: balance;
+  margin: 0 auto 30px;
   color: var(--muted);
+  font-size: 18px;
+}
+
+.hero .actions {
+  justify-content: center;
+}
+
+.hero .platforms {
+  margin: 18px auto 0;
   font-size: 14px;
 }
 
-.legend li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.rack {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  width: min(1180px, 100% - 32px);
+  margin: clamp(20px, 4vh, 48px) auto 0;
+  padding-bottom: clamp(20px, 4vh, 48px);
 }
 
-.legend svg {
-  width: 34px;
-  height: 8px;
+/* 插图背后一层淡淡的点阵，像机房地板 */
+.rack::before {
+  content: "";
+  position: absolute;
+  inset: -12px -40px;
+  z-index: -1;
+  background: radial-gradient(circle, rgba(20, 32, 51, 0.13) 1.2px, transparent 1.6px) 0 0 / 22px 22px;
+  -webkit-mask: radial-gradient(ellipse at center, #000 30%, transparent 72%);
+  mask: radial-gradient(ellipse at center, #000 30%, transparent 72%);
 }
 
-/* 动画：先协调，后直连，最后一对改经节点转发 */
-.coord {
-  stroke: var(--coord);
-  stroke-width: 2;
-  stroke-dasharray: 2 6;
+.rig {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.rig.narrow {
+  display: none;
+}
+
+.cable {
+  fill: none;
+  stroke: var(--cable);
+  stroke-width: 8;
   stroke-linecap: round;
-  fill: none;
 }
 
-.direct {
-  stroke: var(--direct);
-  stroke-width: 3.5;
-  fill: none;
-  stroke-linecap: round;
-}
-
-.relay {
-  stroke: var(--relay);
-  stroke-width: 3;
-  stroke-dasharray: 9 7;
-  fill: none;
-  stroke-linecap: round;
-}
-
-.nat {
-  fill: none;
-  stroke: var(--line);
+.rig .tag > rect {
+  fill: var(--panel);
+  stroke: var(--rule);
   stroke-width: 1.5;
-  stroke-dasharray: 5 4;
 }
 
-.device {
-  fill: var(--paper);
-  stroke: var(--ink);
-  stroke-width: 2;
-}
-
-.node {
+.rig .tag text {
+  font-family: var(--body);
+  font-weight: 700;
   fill: var(--ink);
 }
 
-.map text {
-  font: 14px var(--body);
-  fill: var(--ink);
-}
-
-.map .small {
-  font-size: 12px;
+.rig .tag .sub {
+  font-weight: 400;
   fill: var(--muted);
 }
 
-.animate .coord {
+.rig .tag .ip {
+  font-family: var(--mono);
+  font-weight: 600;
+  fill: var(--direct);
+}
+
+.rig .tag .km {
+  font-weight: 400;
+  fill: var(--muted);
+}
+
+.rig .legend text {
+  font-family: var(--body);
+  fill: var(--muted);
+}
+
+.dot-direct {
+  fill: var(--led);
+}
+
+.dot-relay,
+.packet.relay {
+  fill: #6f9bff;
+}
+
+.switch .brand {
+  fill: #5d6f8c;
+}
+
+.switch .body {
+  fill: var(--rack);
+}
+
+.switch .foot {
+  fill: var(--rack-deep);
+}
+
+.switch .edge {
+  fill: none;
+  stroke: var(--rack-deep);
+  stroke-width: 2;
+}
+
+.switch .ports rect {
+  fill: #2b3a55;
+}
+
+.switch text {
+  font: 12px var(--mono);
+  fill: #8fa0bb;
+}
+
+.led {
+  fill: var(--led);
+}
+
+.packet {
+  fill: var(--led);
+  stroke: var(--bg);
+  stroke-width: 2;
+}
+
+/* 打开页面时：网线依次插进交换机，指示灯亮起，然后开始有数据流动。只播放这一次 */
+html.js .cable {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: plug 1s var(--ease) var(--d) forwards;
+}
+
+html.js .led {
+  fill: #34445f;
+  animation: lit 0.01s linear var(--d) forwards, blink 1.6s steps(2) calc(var(--d) + 0.4s) infinite;
+}
+
+html.js .packets {
   opacity: 0;
-  animation: show 0.4s ease-out forwards;
-  animation-delay: calc(0.2s + var(--i) * 0.15s);
+  animation: show 0.4s ease-out 1.7s forwards;
 }
 
-.animate .direct {
-  stroke-dasharray: var(--len);
-  stroke-dashoffset: var(--len);
-  animation: draw 0.7s ease-in-out forwards;
-  animation-delay: calc(1.3s + var(--i) * 0.35s);
+@keyframes plug {
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
-.animate .relay {
-  opacity: 0;
-  animation: show 0.5s ease-out forwards;
-  animation-delay: 2.6s;
+@keyframes lit {
+  to {
+    fill: var(--led);
+  }
 }
 
-.animate .coord-fade {
-  animation: show 0.4s ease-out forwards, fade 0.8s ease-in forwards;
-  animation-delay: calc(0.2s + var(--i) * 0.15s), 2.6s;
+@keyframes blink {
+  50% {
+    fill: #1f9e5f;
+  }
 }
 
 @keyframes show {
@@ -297,121 +388,500 @@ pre {
   }
 }
 
-@keyframes fade {
-  to {
-    opacity: 0.35;
-  }
+/* 通用区块 */
+.block {
+  padding-block: clamp(72px, 10vw, 120px);
 }
 
-@keyframes draw {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
-  .animate .coord,
-  .animate .relay,
-  .animate .coord-fade {
-    animation: none;
-    opacity: 1;
-  }
-
-  .animate .direct {
-    animation: none;
-    stroke-dashoffset: 0;
-  }
-}
-
-/* 正文区块 */
-section.block {
-  padding-block: 72px;
-  border-top: 1px solid var(--line);
-}
-
-section.block:first-of-type {
-  border-top: 0;
-}
-
-.block h2 {
-  margin: 0 0 14px;
-  font: 600 clamp(28px, 3.4vw, 38px) / 1.2 var(--display);
-}
-
-.block h2[lang="zh"] {
-  font-family: var(--body);
-  font-weight: 700;
+.block h2,
+.story h2 {
+  max-width: 18em;
+  margin: 0 0 16px;
+  font-size: clamp(30px, 3.6vw, 44px);
+  font-weight: 800;
+  line-height: 1.2;
 }
 
 .lead {
-  margin: 0 0 36px;
-  max-width: var(--measure);
+  max-width: 40em;
+  margin: 0 0 48px;
   color: var(--muted);
-}
-
-.block h3 {
-  margin: 0 0 6px;
   font-size: 18px;
 }
 
-/* 宣传视频 */
-.film {
-  margin-top: 28px;
+.note {
+  margin: 20px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+/* 连接过程：深色的“交换机内部”，整屏固定，滚动翻页 */
+.story {
+  padding-top: clamp(72px, 10vw, 112px);
+  background:
+    radial-gradient(ellipse 50% 40% at 18% 30%, rgba(61, 220, 138, 0.1), transparent 70%),
+    radial-gradient(ellipse 45% 40% at 85% 75%, rgba(59, 116, 230, 0.14), transparent 70%),
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px) 0 0 / 48px 48px,
+    var(--rack);
+  color: var(--rack-text);
+}
+
+html.js .story-track {
+  height: calc(100vh + 4 * 75vh);
+}
+
+.story-pin {
+  padding-bottom: 72px;
+}
+
+html.js .story-pin {
+  position: sticky;
+  top: var(--top);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: calc(100vh - var(--top));
+  padding-bottom: 32px;
+}
+
+.story h2 {
+  margin-bottom: clamp(20px, 4vh, 48px);
+}
+
+.story-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: clamp(24px, 3vw, 40px);
+  align-items: stretch;
+}
+
+.story-body > * {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.stage {
+  margin: 0;
+  padding: clamp(14px, 2vw, 28px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.035);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.25);
+}
+
+.story-text {
+  padding: clamp(22px, 2.6vw, 36px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 20px;
+  background: rgba(8, 14, 26, 0.45);
+}
+
+.chapters .num::after {
+  content: " / 05";
+  color: #56657e;
+}
+
+.stage svg {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 16 / 9;
-  background: #05070f;
-  border-radius: 14px;
+  max-height: calc(100vh - 300px);
+  overflow: visible;
 }
 
-/* 用途：名称、说明、实际输入的内容 */
-.uses {
+.stage text {
+  font: 600 15px var(--body);
+  fill: var(--rack-text);
+}
+
+.stage .sub,
+.stage .note {
+  font-weight: 400;
+  fill: var(--rack-muted);
+}
+
+.stage .note {
+  font-size: 13px;
+}
+
+.stage .name {
+  font: 500 13px var(--mono);
+  fill: var(--led);
+}
+
+.stage .cipher {
+  font: 600 13px var(--mono);
+  fill: #8db0ff;
+}
+
+.stage .bk {
+  fill: rgba(255, 255, 255, 0.1);
+}
+
+.stage .s-node > g > rect:first-child {
+  fill: #24344f;
+  stroke: #5b6c88;
+  stroke-width: 1.5;
+}
+
+.stage .wire {
+  fill: none;
+  stroke: var(--rack-muted);
+  stroke-width: 2.5;
+}
+
+.stage .coord,
+.stage .gap {
+  fill: none;
+  stroke: var(--rack-muted);
+  stroke-width: 2.5;
+  stroke-dasharray: 1 7;
+  stroke-linecap: round;
+}
+
+.stage .direct {
+  fill: none;
+  stroke: var(--led);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.stage .relay {
+  fill: none;
+  stroke: #6f9bff;
+  stroke-width: 3.5;
+  stroke-dasharray: 10 9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.stage .p-direct {
+  fill: var(--led);
+  stroke: var(--rack);
+  stroke-width: 2;
+}
+
+.stage .p-relay {
+  fill: #8db0ff;
+  stroke: var(--rack);
+  stroke-width: 2;
+}
+
+.lan {
+  fill: rgba(61, 220, 138, 0.07);
+  stroke: var(--led);
+  stroke-width: 2;
+  stroke-dasharray: 7 7;
+}
+
+.stage .lan-name {
+  font: 600 13px var(--mono);
+  fill: var(--led);
+}
+
+/* 网络图按步骤变化。没有脚本时 data-step 固定为 5，显示最终状态 */
+.stage g,
+.stage .wire {
+  transition: opacity 0.7s var(--ease);
+}
+
+.stage .s-gap,
+.stage .s-coord,
+.stage .s-relay,
+.stage .s-flow,
+.stage .s-relayflow,
+.stage .s-lan,
+.stage .s-name {
+  opacity: 0;
+  transition: opacity 0.7s var(--ease);
+}
+
+.stage .s-name {
+  transition-delay: 0.2s;
+}
+
+.stage[data-step="1"] .s-gap,
+.stage[data-step="2"] .s-coord {
+  opacity: 1;
+}
+
+.stage[data-step="3"] .s-coord,
+.stage[data-step="4"] .s-coord {
+  opacity: 0.35;
+}
+
+.stage .s-swap {
+  transition: opacity 0.4s;
+}
+
+.stage:not([data-step="2"]) .s-swap {
+  opacity: 0;
+}
+
+.stage .direct {
+  stroke-dasharray: var(--len);
+  stroke-dashoffset: var(--len);
+  transition: stroke-dashoffset 1s var(--ease), opacity 0.6s;
+}
+
+.stage:is([data-step="3"], [data-step="5"]) .direct {
+  stroke-dashoffset: 0;
+}
+
+.stage[data-step="4"] .direct {
+  stroke-dashoffset: 0;
+  opacity: 0.12;
+}
+
+.stage:is([data-step="3"], [data-step="5"]) .s-flow,
+.stage[data-step="4"] .s-relay,
+.stage[data-step="4"] .s-relayflow,
+.stage[data-step="5"] .s-lan,
+.stage[data-step="5"] .s-name {
+  opacity: 1;
+}
+
+.stage[data-step="5"] :is(.s-router, .s-node) {
+  opacity: 0.18;
+}
+
+.stage[data-step="5"] .wire {
+  opacity: 0;
+}
+
+.chapters {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.uses li {
-  display: grid;
-  grid-template-columns: minmax(0, 15em) minmax(0, 1fr) minmax(0, 19em);
-  gap: 8px 36px;
-  align-items: baseline;
-  padding-block: 20px;
-  border-top: 1px solid var(--line);
+.chapters li + li {
+  margin-top: 40px;
 }
 
-.uses h3,
-.uses p {
+html.js .chapters {
+  display: grid;
+}
+
+html.js .chapters li {
+  grid-area: 1 / 1;
+  margin: 0;
+  opacity: 0;
+  visibility: hidden;
+  translate: 0 14px;
+  transition: opacity 0.45s var(--ease), translate 0.6s var(--ease), visibility 0.45s;
+}
+
+html.js .chapters li.active {
+  opacity: 1;
+  visibility: visible;
+  translate: 0 0;
+}
+
+.chapters .num {
+  display: block;
+  margin-bottom: 10px;
+  color: var(--led);
+  font: 600 14px/1 var(--mono);
+}
+
+.chapters h3 {
+  margin: 0 0 12px;
+  font-size: clamp(22px, 2.3vw, 28px);
+  line-height: 1.3;
+}
+
+.chapters p {
+  max-width: 26em;
+  margin: 0;
+  color: var(--rack-muted);
+  font-size: 18px;
+}
+
+.dots {
+  display: none;
+  margin: 28px 0 0;
+  padding: 20px 0 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+  list-style: none;
+}
+
+/* 五步的目录：点哪一步就跳到哪一步，当前这步高亮 */
+html.js .dots {
+  display: grid;
+  gap: 2px;
+}
+
+.dots button {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  padding: 7px 12px;
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: 0 8px 8px 0;
+  background: none;
+  color: #6f7f99;
+  font: 500 15px var(--body);
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.3s, background 0.3s, border-color 0.3s;
+}
+
+.dots .n {
+  font: 600 12px var(--mono);
+}
+
+.dots button:hover {
+  color: var(--rack-text);
+}
+
+.dots button[aria-current="step"] {
+  border-left-color: var(--led);
+  background: rgba(61, 220, 138, 0.08);
+  color: var(--rack-text);
+}
+
+.dots button[aria-current="step"] .n {
+  color: var(--led);
+}
+
+/* 视频 */
+#video {
+  padding-bottom: 0;
+}
+
+.film {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 18px;
+  background: var(--rack);
+}
+
+/* 用途：每行左边是场景，右边是真正要输入的内容 */
+.uses {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1.5px solid var(--ink);
+}
+
+.uses li {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 32px;
+  align-items: baseline;
+  padding: 26px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.uses h3 {
   margin: 0;
 }
 
 .uses p {
+  margin: 0;
   color: var(--muted);
 }
 
 .uses code {
+  justify-self: start;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--rack);
+  color: var(--rack-text);
+  font-size: 14px;
   overflow-wrap: anywhere;
-  color: var(--direct);
 }
 
-/* 功能：两栏条目 */
+/* 功能：两栏说明，每项前面一个指示灯 */
+/* 功能：带配图的卡片 */
 .features {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 48px;
+  gap: 24px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .features li {
-  padding-block: 18px;
-  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0 28px 28px;
+  border: 1.5px solid var(--rule);
+  border-radius: 18px;
+  background: var(--panel);
+}
+
+.features h3 {
+  margin: 22px 0 8px;
+  font-size: 20px;
+}
+
+.art {
+  display: block;
+  width: calc(100% + 56px);
+  height: 168px;
+  margin: 0 -28px;
+  padding: 18px 0;
+  border-bottom: 1.5px solid var(--rule);
+  background:
+    radial-gradient(circle, rgba(20, 32, 51, 0.09) 1px, transparent 1.4px) 0 0 / 18px 18px,
+    #f4f7fa;
+}
+
+.art .t {
+  font: 600 12px var(--body);
+  fill: var(--ink);
+}
+
+.art .s {
+  font-weight: 500;
+  fill: var(--muted);
+}
+
+.art .s2 {
+  font-size: 13px;
+}
+
+.art .mono {
+  font: 600 12.5px var(--mono);
+  white-space: pre;
+}
+
+.art .b {
+  fill: var(--relay);
+}
+
+.art .w {
+  fill: #e6ecf4;
+}
+
+.art .gg {
+  fill: var(--led);
+}
+
+.art .bb {
+  fill: #8db0ff;
+}
+
+.art .g {
+  fill: var(--direct);
+}
+
+.art .bl {
+  fill: var(--relay);
+}
+
+.art .b2 {
+  font-weight: 700;
+  font-size: 13px;
 }
 
 .features p {
@@ -419,12 +889,20 @@ section.block:first-of-type {
   color: var(--muted);
 }
 
+.features code,
+.prose code,
+.columns code {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(20, 32, 51, 0.07);
+}
+
 /* 表格 */
 .table {
   overflow-x: auto;
+  border: 1px solid var(--rule);
+  border-radius: 16px;
   background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 10px;
 }
 
 table {
@@ -436,14 +914,15 @@ table {
 
 th,
 td {
-  padding: 12px 14px;
+  padding: 16px 18px;
   text-align: left;
   vertical-align: top;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--rule);
 }
 
 thead th {
-  background: #f6f8f9;
+  color: var(--muted);
+  font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -453,183 +932,330 @@ tbody tr:last-child > * {
 }
 
 tbody th {
-  font-weight: 600;
   white-space: nowrap;
 }
 
-tr.ours {
-  background: #eaf5ef;
-}
-
 .compare {
-  min-width: 920px;
+  min-width: 940px;
 }
 
-.note {
-  margin: 12px 0 0;
-  color: var(--muted);
-  font-size: 14px;
+.compare tr.ours > * {
+  background: rgba(23, 156, 98, 0.08);
 }
 
+.compare tr.ours th {
+  box-shadow: inset 4px 0 0 var(--direct);
+}
+
+/* 比较后的两栏 */
 .columns {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 48px;
-  margin-top: 48px;
+  gap: 64px;
+  margin-top: 72px;
 }
 
-.columns ul,
-.columns ol {
+.columns h3 {
+  margin-bottom: 16px;
+  font-size: 22px;
+}
+
+.columns ul {
   margin: 0;
-  padding-left: 1.2em;
+  padding: 0;
+  list-style: none;
 }
 
 .columns li {
-  margin-bottom: 12px;
-}
-
-.columns li::marker {
+  padding: 14px 0;
+  border-top: 1px solid var(--rule);
   color: var(--muted);
 }
 
-/* 工作原理：按优先级排列的四种路径 */
+.columns strong {
+  color: var(--ink);
+}
+
+/* 工作原理：四种路径排在一根网线上，前一种不通才走下一种 */
 .paths {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 24px;
-  margin: 0 0 44px;
+  gap: 28px;
+  margin: 0 0 64px;
   padding: 0;
   list-style: none;
   counter-reset: path;
 }
 
+.paths::before {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 14px;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--direct) 0 22%, var(--relay) 22% 100%);
+  opacity: 0.85;
+}
+
 .paths li {
+  position: relative;
+  padding-top: 52px;
   counter-increment: path;
-  padding-top: 16px;
-  border-top: 4px solid var(--c);
 }
 
 .paths li::before {
   content: counter(path);
-  display: block;
-  font: 600 30px/1 var(--display);
-  color: var(--c);
-  margin-bottom: 8px;
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 3px solid var(--c);
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--ink);
+  font: 700 14px var(--mono);
 }
 
 .paths p {
   margin: 0;
   color: var(--muted);
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .prose {
-  max-width: var(--measure);
+  max-width: 44em;
 }
 
 .prose p {
   margin: 0 0 16px;
 }
 
-/* 下载 */
+/* 安全 */
+#security {
+  background: var(--panel);
+}
+
+#security .table {
+  background: var(--bg);
+}
+
+/* 开始使用：下载做成和首屏一样的设备标签 */
 .downloads {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 28px 48px;
+  gap: 20px;
+}
+
+.downloads > div {
+  display: flex;
+  flex-direction: column;
+  padding: 26px 28px;
+  border: 1.5px solid var(--rule);
+  border-radius: 18px;
+  background: var(--panel);
+}
+
+.downloads h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+  font-size: 22px;
+}
+
+.os-icon {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  fill: currentColor;
 }
 
 .downloads p {
-  margin: 0 0 14px;
+  flex: 1;
+  margin: 0 0 20px;
   color: var(--muted);
+  font-size: 15px;
+}
+
+.downloads .button {
+  padding: 10px 18px;
+  font-size: 15px;
+}
+
+.downloads > .mine {
+  order: -1;
+  border-color: var(--direct);
+  box-shadow: 0 0 0 4px rgba(23, 156, 98, 0.12);
+}
+
+.mine-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: 2px;
+  color: var(--direct);
+  font-size: 13px;
+  font-weight: 600;
+  vertical-align: 3px;
+}
+
+.mine-tag::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--led);
 }
 
 .note.after {
-  margin: 22px 0 44px;
+  margin-bottom: 64px;
 }
 
-/* 开始使用：步骤 */
 .steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 40px;
   margin: 0;
   padding: 0;
   list-style: none;
   counter-reset: step;
-  max-width: 760px;
 }
 
 .steps li {
-  counter-increment: step;
   position: relative;
-  padding: 0 0 30px 52px;
+  max-width: 780px;
+  padding-left: 60px;
+  counter-increment: step;
 }
 
 .steps li::before {
   content: counter(step);
   position: absolute;
   left: 0;
-  top: 0;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 2px solid var(--ink);
+  top: -2px;
   display: grid;
   place-items: center;
-  font: 600 16px/1 var(--display);
-}
-
-.steps li:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  left: 16px;
-  top: 40px;
-  bottom: 6px;
-  width: 2px;
-  background: var(--line);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  font: 700 15px var(--mono);
 }
 
 .steps p {
-  margin: 4px 0 10px;
+  margin: 0 0 12px;
   color: var(--muted);
 }
 
 pre {
   margin: 0;
-  padding: 14px 16px;
+  padding: 18px 22px;
   overflow-x: auto;
-  background: var(--ink);
-  color: #e6edf5;
-  border-radius: 8px;
-  line-height: 1.6;
+  border-radius: 14px;
+  background: var(--rack);
+  color: var(--rack-text);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+pre code {
+  font-size: inherit;
 }
 
 pre .comment {
-  color: #8fa2bd;
+  color: var(--rack-muted);
 }
 
-.steps p.below {
-  margin: 10px 0 0;
+/* 代码块右上角的复制按钮，由脚本加上 */
+.code {
+  position: relative;
+}
+
+.code pre {
+  padding-right: 88px;
+}
+
+.copy {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 4px 11px;
+  border: 1px solid #3a4a66;
+  border-radius: 7px;
+  background: #1e2c44;
+  color: var(--rack-muted);
+  font: 600 13px var(--body);
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.copy:hover {
+  color: var(--rack-text);
+  border-color: var(--rack-muted);
+}
+
+.copy.done {
+  color: var(--led);
+  border-color: var(--led);
+}
+
+.steps .below {
+  margin: 12px 0 0;
+  font-size: 15px;
+}
+
+/* 公共节点 */
+#node {
+  padding-top: 0;
+  text-align: center;
+}
+
+#node h2 {
+  margin-inline: auto;
+}
+
+#node .prose {
+  max-width: 44em;
+  margin: 0 auto 28px;
+}
+
+#node .code {
+  max-width: 560px;
+  margin-inline: auto;
+  text-align: left;
+}
+
+#node .ports {
+  justify-content: center;
 }
 
 .ports {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin: 18px 0 0;
+  margin: 16px 0 0;
   padding: 0;
   list-style: none;
 }
 
 .ports li {
-  padding: 6px 12px;
-  border: 1px solid var(--line);
-  background: var(--panel);
-  border-radius: 6px;
-  font: 14px var(--mono);
+  padding: 6px 14px;
+  border: 1.5px solid var(--ink);
+  border-radius: 99px;
+  font: 600 14px var(--mono);
 }
 
 /* 页脚 */
 .foot {
-  border-top: 1px solid var(--line);
-  color: var(--muted);
+  background: var(--rack);
+  color: var(--rack-muted);
   font-size: 14px;
 }
 
@@ -637,19 +1263,24 @@ pre .comment {
   display: flex;
   flex-wrap: wrap;
   gap: 12px 28px;
-  padding-block: 28px 40px;
+  padding-block: 36px 48px;
+}
+
+.foot span:first-child {
+  color: var(--rack-text);
+  font-weight: 700;
 }
 
 .foot a {
-  color: var(--muted);
+  color: var(--rack-muted);
 }
 
-@media (max-width: 900px) {
-  .hero .wrap {
-    grid-template-columns: 1fr;
-    padding-block: 44px 40px;
-  }
+.foot a:hover {
+  color: var(--rack-text);
+}
 
+/* 窄屏 */
+@media (max-width: 960px) {
   .nav {
     display: none;
   }
@@ -658,36 +1289,222 @@ pre .comment {
     margin-left: auto;
   }
 
-  .features,
-  .columns,
-  .downloads,
   .uses li {
     grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .features,
+  .columns,
+  .downloads {
+    grid-template-columns: 1fr;
+  }
+
+  .features {
+    gap: 16px;
   }
 
   .paths {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .paths::before {
+    display: none;
+  }
+
+  .story-body {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  html.js .story-pin {
+    justify-content: flex-start;
+    padding-top: 20px;
+  }
+
+  .stage svg {
+    max-height: 36vh;
+  }
+
+  .chapters p {
+    font-size: 16px;
+  }
+
+  .dots {
+    margin-top: 16px;
+    padding-top: 12px;
+  }
+
+  html.js .dots {
+    grid-auto-flow: column;
+  }
+
+  .dots button {
+    justify-content: center;
+    padding: 6px 0;
+    border-left: 0;
+    border-bottom: 3px solid transparent;
+    border-radius: 6px 6px 0 0;
+  }
+
+  .dots button[aria-current="step"] {
+    border-bottom-color: var(--led);
+  }
+
+  .dots button span[lang] {
+    display: none;
+  }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 640px) {
   body {
     font-size: 16px;
+  }
+
+  .wrap {
+    width: calc(100% - 40px);
+  }
+
+  .top .wrap {
+    gap: 12px;
+  }
+
+  .rig.wide {
+    display: none;
+  }
+
+  .rig.narrow {
+    display: block;
+  }
+
+  .rig.narrow .tag text:first-of-type tspan[lang="en"] {
+    font-size: 12px;
+  }
+
+  /* 手机首屏：文字收紧、两个按钮并排，整屏放得下插图 */
+  .hero {
+    height: calc(100svh - var(--top));
+    min-height: 600px;
+    padding-top: 20px;
+  }
+
+  .hero h1 {
+    margin-bottom: 12px;
+    font-size: clamp(26px, 7.8vw, 34px);
+  }
+
+  .hero p {
+    margin-bottom: 18px;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .hero .actions {
+    flex-wrap: nowrap;
+    gap: 10px;
+  }
+
+  .hero .button {
+    padding: 10px 14px;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+
+  .hero .platforms {
+    margin-top: 12px;
+    font-size: 12.5px;
+  }
+
+  .rack {
+    margin-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  /* 功能卡片在手机上也是两列，内容相应缩小 */
+  .features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .features li {
+    padding: 0 12px 14px;
+    border-radius: 14px;
+  }
+
+  .art {
+    width: calc(100% + 24px);
+    height: 88px;
+    margin: 0 -12px;
+    padding: 8px 0;
+  }
+
+  .features h3 {
+    margin: 12px 0 6px;
+    font-size: 15px;
+    line-height: 1.35;
+  }
+
+  .features p {
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .features code {
+    overflow-wrap: anywhere;
   }
 
   .paths {
     grid-template-columns: 1fr;
   }
 
-  section.block {
-    padding-block: 52px;
+  .steps li {
+    padding-left: 50px;
   }
 }
 
-#node pre {
-  max-width: 760px;
+/* 减少动态效果：直接显示插好网线的最终画面 */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  html.js .cable {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+
+  html.js .led {
+    animation: none;
+    fill: var(--led);
+  }
+
+  .packets,
+  .s-flow,
+  .s-relayflow {
+    display: none;
+  }
+
+  .stage g,
+  .stage .wire,
+  .stage .direct,
+  html.js .chapters li,
+  .button {
+    transition: none;
+  }
 }
 
-section[id] {
-  scroll-margin-top: 60px;
+@media print {
+  .top,
+  .packets {
+    display: none;
+  }
+
+  html.js .story-track {
+    height: auto;
+  }
+
+  html.js .story-pin {
+    position: static;
+    height: auto;
+  }
 }
