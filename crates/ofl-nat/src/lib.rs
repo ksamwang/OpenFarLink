@@ -4,9 +4,9 @@
 
 mod puncher;
 
-use std::net::{IpAddr, SocketAddr};
+use std::net::SocketAddr;
 
-pub use ofl_proto::message::NatBehavior;
+pub use ofl_proto::{is_public, message::NatBehavior};
 pub use puncher::{Action, Path, Puncher, Role, Side, Status};
 
 /// 根据同一套接字在不同目标处看到的外部地址判断 NAT 行为。
@@ -17,17 +17,6 @@ pub fn classify(observed: &[SocketAddr]) -> NatBehavior {
         [] | [_] => NatBehavior::Unknown,
         [first, rest @ ..] if rest.iter().all(|a| a == first) => NatBehavior::Stable,
         _ => NatBehavior::Varying,
-    }
-}
-
-/// 是否为可能经公网到达的地址。
-pub fn is_public(ip: IpAddr) -> bool {
-    match ip {
-        IpAddr::V4(ip) => {
-            let cgnat = ip.octets()[0] == 100 && ip.octets()[1] & 0xc0 == 64;
-            !(ip.is_private() || ip.is_loopback() || ip.is_link_local() || ip.is_unspecified() || cgnat)
-        }
-        IpAddr::V6(ip) => ip.segments()[0] & 0xe000 == 0x2000,
     }
 }
 
@@ -42,16 +31,5 @@ mod tests {
         assert_eq!(classify(&[a]), NatBehavior::Unknown);
         assert_eq!(classify(&[a, a]), NatBehavior::Stable);
         assert_eq!(classify(&[a, b]), NatBehavior::Varying);
-    }
-
-    #[test]
-    fn public_addresses() {
-        for ip in ["10.0.0.1", "192.168.1.1", "100.64.0.1", "127.0.0.1", "169.254.1.1", "fe80::1", "fd00::1"]
-        {
-            assert!(!is_public(ip.parse().unwrap()), "{ip}");
-        }
-        for ip in ["8.8.8.8", "100.128.0.1", "2400:3200::1"] {
-            assert!(is_public(ip.parse().unwrap()), "{ip}");
-        }
     }
 }

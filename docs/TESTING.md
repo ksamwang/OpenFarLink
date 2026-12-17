@@ -38,6 +38,9 @@ sudo python3 tests/netsim/netsim.py target/release
 | `reach_classes` | 按 NAT 的映射和过滤方式分出可达、可介绍和只能向外连接三类，第三方回连由普通设备完成 |
 | `switch_network` | 切换到另一个网络，TCP 连接不断开 |
 | `sleeping` | 休眠后醒来，自动恢复直连 |
+| `proxy_bypass` | 开启 TUN 代理后仍经物理网卡直连；物理网卡中断时改经代理，恢复后切回，TCP 连接不断开 |
+| `proxy_at_start` | 启动时代理已开启，域名解析为假 IP：连上种子节点，并向物理网络的路由器申请端口映射 |
+| `proxy_second_lan` | 绕过代理时，仍能经第二块网卡与其局域网中的设备直连 |
 | `small_mtu` | 路径只能通过 1280 字节的包 |
 | `private` | 抓包和公网节点的日志中，没有设备名、网络名和网络 ID |
 | `restart` | 设备突然断电后重启，自动恢复连接 |

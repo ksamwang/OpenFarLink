@@ -46,6 +46,7 @@ It runs on Windows, macOS and Linux computers and on Android phones; there is no
 ## Features
 
 - **Direct connections first.** Devices punch through NAT and talk to each other directly, using port prediction and port collision for many symmetric NATs, UPnP-IGD / NAT-PMP / PCP port mapping, and IPv6 where available.
+- **Works alongside proxies.** When Clash, sing-box or similar runs in TUN mode, OpenFarLink bypasses it and uses the physical adapter directly, falling back to the proxy only if that fails.
 - **Relays when needed, never in the clear.** If no direct path exists, traffic goes through your own devices or volunteer public nodes. Relays only ever see end-to-end encrypted QUIC packets.
 - **Names, not IP addresses.** `ssh nas.home.ofl.internal` works on every member; only the `.ofl.internal` suffix is handled, your other DNS is left alone.
 - **Access control.** Default-allow or default-deny per network, with rules by device, owner tag, protocol and port, enforced by the receiving device.
@@ -115,6 +116,7 @@ The full design, including the reasoning behind each decision, is in the [design
 - Cryptography is standard only: TLS 1.3 (via QUIC), Ed25519, HPKE, HMAC-SHA256. Nothing is home-made.
 - Device keys are generated locally and never leave the device. There is no web console and no password to phish.
 - Access rules are enforced by the receiving device, so a misbehaving sender cannot bypass them.
+- If a TUN-mode proxy or full-tunnel VPN is running on the computer, OpenFarLink bypasses it: nodes and peers see your real public IP address, and the VPN's kill switch does not cover OpenFarLink.
 - If metadata exposure to public nodes concerns you, turn off public nodes for a network and use only your own nodes.
 
 See section 10 of the design document for the full threat table, including known residual risks.
@@ -232,11 +234,12 @@ The workspace is split into small crates:
 | Names, access control, subnet routing, LAN discovery, desktop app | Done |
 | Public nodes, relaying for strangers, DHT | Done; DHT verified on the real network with five public nodes |
 | Classifying reachability, relaying by introduced devices | Done; the latter verified only in simulation so far |
+| Working alongside TUN proxies | Done; not yet verified on a real Mac |
 | macOS | Done; sharing the local network is not supported yet |
 | Android | First version available; device names and approving new devices on the phone are not supported yet |
 | iOS | Planned |
 
-Connection scenarios are tested end to end in a network simulator built on Linux network namespaces, covering stable and symmetric port mapping, unfiltered, address-restricted and port-restricted NATs, router port mapping, packet loss, small MTUs, sleep, power loss and switching networks. See [docs/TESTING.md](docs/TESTING.md).
+Connection scenarios are tested end to end in a network simulator built on Linux network namespaces, covering stable and symmetric port mapping, unfiltered, address-restricted and port-restricted NATs, router port mapping, packet loss, small MTUs, sleep, power loss, switching networks and TUN proxies. See [docs/TESTING.md](docs/TESTING.md).
 
 ## Documentation
 

@@ -16,6 +16,7 @@ anyhow.workspace = true
 bytes.workspace = true
 fastrand.workspace = true
 if-addrs.workspace = true
+igd-next.workspace = true
 noq.workspace = true
 ofl-assist.workspace = true
 ofl-dht.workspace = true
@@ -34,6 +35,12 @@ socket2.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 
+[target.'cfg(windows)'.dependencies]
+# netdev 在 Windows 上会向每个网关查询 MAC 地址，代理的网关不回应，需等待数秒
+ipconfig.workspace = true
+
+[target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
+netdev.workspace = true
 
 [dev-dependencies]
 tracing-subscriber.workspace = true

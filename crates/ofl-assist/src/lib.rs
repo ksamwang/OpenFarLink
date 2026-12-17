@@ -20,7 +20,7 @@ use noq::{Connection, RecvStream, SendStream};
 use ofl_discovery::{Directory, NodeInfo};
 use ofl_identity::{PublicKey, SecretKey, random};
 use ofl_proto::{
-    ALPN_NODE, DATAGRAM_RELAY_IN, DATAGRAM_RELAY_OUT,
+    ALPN_NODE, DATAGRAM_RELAY_IN, DATAGRAM_RELAY_OUT, is_public,
     message::{
         self, Announced, CallBack, Event, IntroduceFailed, Introduced, KnockFrom, Knocked, MAX_MAILBOXES,
         MAX_PAYLOAD, MAX_TOKENS, Mail, Nodes, Registered, RelayReady, RelayRefused, Request, ThirdParty,
@@ -245,16 +245,6 @@ fn now_unix() -> u64 {
 /// 比较口令，用时与内容无关。
 fn same(a: &str, b: &str) -> bool {
     a.len() == b.len() && a.bytes().zip(b.bytes()).fold(0, |acc, (x, y)| acc | (x ^ y)) == 0
-}
-
-fn is_public(ip: IpAddr) -> bool {
-    match ip {
-        IpAddr::V4(ip) => {
-            let shared = ip.octets()[0] == 100 && ip.octets()[1] & 0xc0 == 64;
-            !(ip.is_private() || ip.is_loopback() || ip.is_link_local() || ip.is_unspecified() || shared)
-        }
-        IpAddr::V6(ip) => ip.segments()[0] & 0xe000 == 0x2000,
-    }
 }
 
 impl Assist {

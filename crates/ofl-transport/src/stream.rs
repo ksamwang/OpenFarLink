@@ -9,12 +9,17 @@ use anyhow::{Context, bail};
 use bytes::Bytes;
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt, BufWriter},
-    net::TcpStream,
+    net::{TcpSocket, TcpStream},
     sync::mpsc,
     task::JoinHandle,
 };
 
-use crate::{Mux, Route};
+use ofl_proto::is_public;
+
+use crate::{
+    Mux, Route,
+    egress::{Egress, Exit},
+};
 
 const MAGIC: &[u8; 4] = b"OFLT";
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
@@ -46,8 +51,26 @@ impl Drop for StreamLink {
 
 /// 连接节点的 TCP 端口，返回可交给 [`crate::Transport::connect`] 的路由。
 pub async fn connect_stream(mux: &Arc<Mux>, addr: SocketAddr) -> anyhow::Result<StreamLink> {
+    let exit = if is_public(addr.ip()) { mux.exit(addr.is_ipv6()) } else { Exit::System };
+    match exit {
+        Exit::System => connect_stream_on(mux, addr, None).await,
+        Exit::Via(e) => connect_stream_on(mux, addr, Some(&e)).await,
+        Exit::Blocked => bail!("本机没有可用的 IPv6 网络"),
+    }
+}
+
+/// 同上，从指定的网卡连接。`None` 表示由系统路由决定。
+pub async fn connect_stream_on(
+    mux: &Arc<Mux>,
+    addr: SocketAddr,
+    egress: Option<&Egress>,
+) -> anyhow::Result<StreamLink> {
+    let socket = if addr.is_ipv6() { TcpSocket::new_v6() } else { TcpSocket::new_v4() }?;
+    if let Some(e) = egress {
+        socket.bind(e.prepare(&socket2::SockRef::from(&socket), 0)?)?;
+    }
     let mut tcp =
-        tokio::time::timeout(CONNECT_TIMEOUT, TcpStream::connect(addr)).await.context("TCP 连接超时")??;
+        tokio::time::timeout(CONNECT_TIMEOUT, socket.connect(addr)).await.context("TCP 连接超时")??;
     tcp.write_all(MAGIC).await?;
     Ok(attach(mux, tcp, addr, IDLE_TIMEOUT))
 }

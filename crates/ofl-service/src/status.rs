@@ -284,6 +284,7 @@ impl Service {
                 relay_month_bytes: stats.relay_month_bytes,
                 relay_monthly_mb: settings.relay_monthly_mb,
                 dht: node.dht_status().map(|d| (d.nodes, d.records)),
+                proxy: node.proxy().map(|p| api::Proxy { bypassed: p.bypassed, interface: p.interface }),
             },
             notices,
             local: api::Local {

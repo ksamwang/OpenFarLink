@@ -2,6 +2,28 @@
 
 每个版本的说明分中英文两部分。发布流程取对应版本一节作为 GitHub Release 的说明。
 
+## 未发布 / Unreleased
+
+**新功能**：
+
+- **自动绕过 TUN 模式的代理**：电脑开启 Clash、sing-box、v2ray 等的 TUN 模式时，直接使用物理网卡通信，打洞得到的是真实的公网地址，延迟不再受代理影响，也不消耗代理流量。物理网卡走不通时自动改经代理，恢复后切回。`ofl status` 和界面会显示当前的情况。
+  注意：协助节点和对方设备因此会看到你真实的公网 IP，其他 VPN 的“断网保护”也不覆盖本程序。
+
+**修正**：
+
+- 经代理上网时，不再把代理服务器的地址当作本机的公网地址公布，也不会因此成为公共节点。
+
+---
+
+**New**:
+
+- **TUN-mode proxies are bypassed automatically.** When Clash, sing-box, v2ray or similar runs in TUN mode on the computer, OpenFarLink now uses the physical network adapter directly. Hole punching sees your real public address, latency no longer depends on the proxy, and no proxy traffic is used. If the physical adapter cannot get through, it falls back to the proxy and switches back later. `ofl status` and the app show which one is in use.
+  Note: coordinating nodes and your peers therefore see your real public IP address, and another VPN's kill switch does not cover OpenFarLink.
+
+**Fixed**:
+
+- When traffic goes through a proxy, the proxy server's address is no longer announced as this device's public address, and the device no longer becomes a public node because of it.
+
 ## v0.3.0
 
 **新平台**：

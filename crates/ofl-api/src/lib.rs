@@ -472,6 +472,17 @@ pub struct Assist {
     /// IPv6 地址能否被连入。`None` 表示没有 IPv6 或尚未检查。
     #[serde(default)]
     pub ipv6: Option<bool>,
+    /// 检测到占用默认路由的代理或 VPN（设计文档 6.13）。没有时为空。
+    #[serde(default)]
+    pub proxy: Option<Proxy>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct Proxy {
+    /// 已绕过。为假时本程序的流量也经过代理。
+    pub bypassed: bool,
+    /// 实际使用的网卡。
+    pub interface: String,
 }
 
 /// 发送一条请求。

@@ -44,7 +44,7 @@ fn add(list: &mut Vec<NodeRef>, node: &NodeRef) {
 
 impl Inner {
     /// 用户、管理员或邀请指定的节点。
-    fn assigned_nodes(&self) -> Vec<NodeRef> {
+    pub(crate) fn assigned_nodes(&self) -> Vec<NodeRef> {
         let (me, now) = (self.networks.me(), now_unix());
         let mut out = Vec::new();
         for n in self.settings.borrow().node_refs() {

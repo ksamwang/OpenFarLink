@@ -99,6 +99,8 @@ const EN = {
   "协助节点": "Helper nodes",
   "已连接 {0} 个": "{0} connected",
   "请检查网络，确认没有封锁 UDP": "Check the network and make sure UDP isn't blocked",
+  "检测到代理，已绕过，使用网卡 {0}": "Proxy detected and bypassed, using {0}",
+  "经代理 {0} 连接，延迟可能较高": "Connected through proxy {0}; latency may be high",
   "从公网访问本机": "Reachable from the internet",
   "可以": "Yes",
   "不能": "No",

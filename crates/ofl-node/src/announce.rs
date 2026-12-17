@@ -89,11 +89,15 @@ impl Inner {
     /// 是否愿意作为公共节点。
     pub(crate) fn serving_strangers(&self) -> bool {
         let s = self.settings.borrow();
-        s.assist_strangers && s.assist_notified && self.paused.lock().unwrap().is_none()
+        s.assist_strangers && s.assist_notified && !self.proxied() && self.paused.lock().unwrap().is_none()
     }
 
     /// 本机可能的公网地址，端口映射优先。
     pub fn public_addresses(&self) -> Vec<SocketAddr> {
+        // 看到的是代理的地址
+        if self.proxied() {
+            return Vec::new();
+        }
         let me = self.node_id();
         let observed = self.helpers().into_iter().filter(|h| h.id != me);
         let observed = observed.flat_map(|h| h.observed.lock().unwrap().clone()).map(|o| o.seen);
@@ -249,15 +253,19 @@ pub async fn run(inner: Arc<Inner>) {
         env.borrow_and_update();
         settings.borrow_and_update();
         mapped.borrow_and_update();
-        let class = inner.check_reachable().await;
-        let ipv6 = inner.check_ipv6().await;
+        // 经代理上网时，代理的出口可能允许任何人连入，检查结果没有意义
+        let proxied = inner.proxied();
+        let (class, ipv6) = match proxied {
+            true => (Some(Class::Closed), None),
+            false => (inner.check_reachable().await, inner.check_ipv6().await),
+        };
         {
             let mut reach = inner.reach.lock().unwrap();
             let old = *reach;
             if let Some(class) = class {
                 reach.class = class;
             }
-            if ipv6.is_some() {
+            if ipv6.is_some() || proxied {
                 reach.ipv6 = ipv6;
             }
             let changed = if *reach != old { "" } else { "（未变）" };
@@ -306,17 +314,16 @@ pub async fn run(inner: Arc<Inner>) {
 /// 种子节点可以使用域名，定期解析后加入名单。
 pub async fn resolve_seeds(inner: Arc<Inner>) {
     let mut settings = inner.settings.subscribe();
+    let mut env = inner.env.subscribe();
     loop {
+        env.borrow_and_update();
         let seeds = settings.borrow_and_update().seed_refs(inner.config.builtin_seeds);
         for seed in seeds {
             let mut addrs = Vec::new();
             for a in &seed.addrs {
-                match a.parse::<SocketAddr>() {
-                    Ok(a) => addrs.push(a.to_string()),
-                    Err(_) => match tokio::net::lookup_host(a).await {
-                        Ok(list) => addrs.extend(list.take(4).map(|a| a.to_string())),
-                        Err(e) => tracing::debug!("无法解析种子节点 {a}：{e}"),
-                    },
+                match inner.resolve(a).await {
+                    Ok(list) => addrs.extend(list.iter().map(ToString::to_string)),
+                    Err(e) => tracing::debug!("无法解析种子节点 {a}：{e}"),
                 }
             }
             // 主备域名通常指向同一地址
@@ -330,6 +337,8 @@ pub async fn resolve_seeds(inner: Arc<Inner>) {
         tokio::select! {
             _ = tokio::time::sleep(Duration::from_secs(3600)) => {}
             _ = settings.changed() => {}
+            // 代理开启或关闭后，解析结果可能不同
+            _ = env.changed() => tokio::time::sleep(Duration::from_secs(1)).await,
         }
     }
 }

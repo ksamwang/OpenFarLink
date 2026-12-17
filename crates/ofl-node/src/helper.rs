@@ -25,7 +25,7 @@ use ofl_proto::{
     },
     probe::{Kind, Probe, ProbeKey, SessionId},
 };
-use ofl_transport::{RelayPort, Route, SockId, StreamLink, recv_message, remote_route, send_message};
+use ofl_transport::{Exit, RelayPort, Route, SockId, StreamLink, recv_message, remote_route, send_message};
 use tokio::sync::{mpsc, oneshot, watch};
 
 use crate::{Inner, coordinate::Carrier, network::now_unix, session::Session};
@@ -169,6 +169,13 @@ impl Helper {
         }
         inner.observations.lock().unwrap().remove(&txn);
         seen
+    }
+
+    /// 经公网是否仍能收到对方的回应。无法这样检查时以连接存在为准。
+    pub async fn responds(&self, inner: &Inner) -> bool {
+        let Some(o) = &self.observer else { return true };
+        let Some(sock) = inner.main_socket(o.targets[0].is_ipv6()) else { return true };
+        ofl_nat::is_public(o.targets[0].ip()) && self.observe(inner, sock, 0).await.is_some()
     }
 
     /// 用主套接字重新观测。全部没有回应时返回假。
@@ -349,18 +356,18 @@ async fn connect_udp(
     let mut tried = Vec::new();
     let mut last = anyhow::anyhow!("没有可用的地址");
     for addr in addrs {
-        let targets: Vec<_> = match addr.parse::<SocketAddr>() {
-            Ok(a) => vec![a],
-            Err(_) => match tokio::net::lookup_host(addr).await {
-                Ok(list) => list.take(4).collect(),
-                Err(e) => {
-                    last = anyhow::anyhow!("无法解析 {addr}：{e}");
-                    continue;
-                }
-            },
+        let targets = match inner.resolve(addr).await {
+            Ok(list) => list,
+            Err(e) => {
+                last = anyhow::anyhow!("无法解析 {addr}：{e}");
+                continue;
+            }
         };
         for addr in targets.into_iter().filter(|a| v6.is_none_or(|v6| a.is_ipv6() == v6)) {
             let Some(sock) = inner.main_socket(addr.is_ipv6()) else { continue };
+            if ofl_nat::is_public(addr.ip()) && inner.transport.mux.exit(addr.is_ipv6()) == Exit::Blocked {
+                continue;
+            }
             let route = Route::Direct { sock, addr };
             match inner.transport.connect(&SecretKey::generate(), route, id, ALPN_NODE).await {
                 Ok(conn) => return (Ok(conn), tried),

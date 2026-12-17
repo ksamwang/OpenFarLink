@@ -1326,6 +1326,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "ipconfig"
+version = "0.3.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7abb1e07b0e8d30f90c5555a8201d19176373d6a6bad988f7a44bbe89d3877b8"
+dependencies = [
+ "socket2",
+ "widestring",
+ "windows-link 0.101.0",
+]
+
+[[package]]
 name = "ipnet"
 version = "2.12.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2060,6 +2071,9 @@ dependencies = [
  "bytes",
  "fastrand",
  "if-addrs",
+ "igd-next",
+ "ipconfig",
+ "netdev",
  "noq",
  "ofl-assist",
  "ofl-dht",
@@ -2114,6 +2128,7 @@ version = "0.3.0"
 dependencies = [
  "anyhow",
  "bytes",
+ "if-addrs",
  "noq",
  "ofl-identity",
  "ofl-proto",

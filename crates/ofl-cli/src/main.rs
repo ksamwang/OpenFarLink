@@ -834,6 +834,11 @@ fn print_status(s: &Status) {
         (_, Some(false)) => "不可以",
     };
     println!("\n本机作为节点  ID {}，UDP 端口 {}，从公网访问：{reachable}", a.node, a.port);
+    match &a.proxy {
+        Some(p) if p.bypassed => println!("  检测到代理，已绕过，使用网卡 {}", p.interface),
+        Some(p) => println!("  经代理 {} 连接，延迟可能较高", p.interface),
+        None => {}
+    }
     if let Some(v6) = a.ipv6 {
         println!("  IPv6 能否连入：{}", if v6 { "可以" } else { "不可以" });
     }

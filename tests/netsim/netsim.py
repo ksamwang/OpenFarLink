@@ -44,16 +44,17 @@ def in_ns(name, *cmd):
     return ["ip", "netns", "exec", ns(name), *cmd]
 
 
-def open_tun(name, dev, ip, gateway):
-    """在命名空间内创建 TUN，返回的描述符可在命名空间外使用。"""
+def open_tun(name, dev, ip, gateway=None):
+    """在命名空间内创建 TUN，返回的描述符可在命名空间外使用。没有网关时不改动默认路由。"""
     home = os.open("/proc/self/ns/net", os.O_RDONLY)
     target = os.open(f"/var/run/netns/{ns(name)}", os.O_RDONLY)
     os.setns(target, os.CLONE_NEWNET)
     try:
         fd = os.open("/dev/net/tun", os.O_RDWR | os.O_NONBLOCK)
         fcntl.ioctl(fd, TUNSETIFF, struct.pack("16sH", dev.encode(), IFF_TUN | IFF_NO_PI))
-        sh(f"ip link set lo up && ip addr add {ip}/24 dev {dev} && ip link set {dev} mtu 1500 up "
-           f"&& ip route replace default via {gateway} dev {dev} onlink")
+        sh(f"ip link set lo up && ip addr add {ip}/24 dev {dev} && ip link set {dev} mtu 1500 up")
+        if gateway:
+            sh(f"ip route replace default via {gateway} dev {dev} onlink")
     finally:
         os.setns(home, os.CLONE_NEWNET)
         os.close(home)
@@ -61,10 +62,38 @@ def open_tun(name, dev, ip, gateway):
     return fd
 
 
+def open_router(name, dev, ip, gateway):
+    """经另一个命名空间中的路由器上网，设备上看到的是普通以太网卡，而不是 TUN。"""
+    router = f"{name}-gw"
+    here, there = ns(name), ns(router)
+    sh(f"ip netns add {there}")
+    # 路由器自身的地址不会用到
+    fd = open_tun(router, "up0", "10.255.255.2", "10.255.255.1")
+    sh(f"ip -n {here} link set lo up && ip -n {here} link add {dev} type veth peer name lan0 netns {there} "
+       f"&& ip -n {there} link set lan0 up && ip -n {there} route add {ip}/32 dev lan0 "
+       f"&& ip netns exec {there} sysctl -qw net.ipv4.ip_forward=1 net.ipv4.conf.lan0.proxy_arp=1 "
+       f"&& ip -n {here} addr add {ip}/24 dev {dev} && ip -n {here} link set {dev} up "
+       f"&& ip -n {here} route add default via {gateway}")
+    return fd
+
+
+def dns_answer(query, ip):
+    """对 A 查询回答 ip，其他类型没有记录。"""
+    end = query.index(b"\0", 12) + 5
+    found = ip is not None and query[end - 4:end - 2] == b"\0\1"
+    head = query[:2] + struct.pack("!5H", 0x8180, 1, int(found), 0, 0)
+    record = b"\xc0\x0c" + struct.pack("!HHIH", 1, 1, 60, 4) + socket.inet_aton(ip) if found else b""
+    return head + query[12:end] + record
+
+
 def checksum(header):
     total = sum(struct.unpack("!10H", header))
     total = (total & 0xFFFF) + (total >> 16)
     return ~(total + (total >> 16)) & 0xFFFF
+
+
+def dns_name(name):
+    return b"".join(bytes([len(p)]) + p.encode() for p in name.split(".")) + b"\0"
 
 
 def udp(src, dst, data):
@@ -150,9 +179,22 @@ class Nat:
 class Host:
     """nat 为空表示直接位于公网。lan 相同的设备处于同一局域网。"""
 
-    def __init__(self, ip, nat=None, lan=None):
-        self.ip, self.nat, self.lan = ip, nat, lan
+    def __init__(self, ip, nat=None, lan=None, router=False):
+        self.ip, self.nat, self.lan, self.router = ip, nat, lan, router
         self.gateway = ip.rsplit(".", 1)[0] + ".1"
+        # 上网是否中断，以及发往公网的包数
+        self.down, self.sent = False, 0
+
+
+class Proxy(Host):
+    """TUN 模式的代理：策略路由把流量引入虚拟网卡，再从另一个允许任何人连入的公网地址发出。"""
+
+    FAKE = "198.18.0.9"
+
+    def __init__(self, public):
+        super().__init__("172.19.0.1", Nat(public, filtering="none"))
+        # 用假 IP 发起的会话，回包也要换成假 IP
+        self.faked = set()
 
 
 class Internet(threading.Thread):
@@ -160,13 +202,21 @@ class Internet(threading.Thread):
         super().__init__(daemon=True)
         self.delay, self.loss, self.mtu, self.running = delay, loss, mtu, True
         self.blocked, self.capture, self.lock = set(), None, threading.Lock()
-        self.links = {}
+        self.links, self.names = {}, {}
         for name, host in hosts.items():
             self.attach(name, host, "wan0")
         self.traffic = {}
 
     def attach(self, name, host, dev):
-        fd = open_tun(name, dev, host.ip, host.gateway)
+        if isinstance(host, Proxy):
+            fd = open_tun(name, dev, host.ip)
+            run = f"ip -n {ns(name)}"
+            sh(f"{run} route add default dev {dev} table 2022 && ({run} rule | grep -q 2022 || "
+               f"({run} rule add pref 9000 lookup main suppress_prefixlength 0 && {run} rule add pref 9001 lookup 2022))")
+        elif host.router:
+            fd = open_router(name, dev, host.ip, host.gateway)
+        else:
+            fd = open_tun(name, dev, host.ip, None if host.lan and not host.nat else host.gateway)
         with self.lock:
             self.links[fd] = (name, host)
 
@@ -226,21 +276,32 @@ class Internet(threading.Thread):
                     if (multicast or links[f][1].ip == dst[0]) and frozenset((n, name)) not in self.blocked]
             if hits or multicast:
                 return hits
-        if src[0] != host.ip:
+        if src[0] != host.ip or host.down or host.lan and not host.nat:
             return []
+        if dst == ("172.19.0.2" if isinstance(host, Proxy) else host.gateway, 53):
+            ip = next((ip for n, ip in self.names.items() if data[12:].startswith(dns_name(n))), None)
+            ip = host.FAKE if ip and isinstance(host, Proxy) else ip
+            return [(0.001, fd, udp(dst, src, dns_answer(data, ip)))]
+        # 发往对方私有地址的探测包按系统路由走，不计入
+        host.sent += not dst[0].startswith("192.168.")
+        if isinstance(host, Proxy) and dst[0] == host.FAKE:
+            dst = (next(iter(self.names.values())), dst[1])
+            host.faked.add((src, dst))
         if dst == (host.gateway, 5351) and host.nat and host.nat.portmap:
             reply = host.nat.pmp(src, data)
             return [(0.001, fd, udp(dst, src, reply))] if reply else []
         if host.nat:
             src = host.nat.outbound(src, dst)
         for f, (n, h) in links.items():
-            if (h.nat.public if h.nat else h.ip) != dst[0]:
+            if (h.nat.public if h.nat else h.ip) != dst[0] or h.down:
                 continue
             to = h.nat.inbound(src, dst[1]) if h.nat else dst
             if to is None or to[0] != h.ip or frozenset((n, name)) in self.blocked:
                 continue
             pair = frozenset((n, name))
             self.traffic[pair] = self.traffic.get(pair, 0) + 1
+            if isinstance(h, Proxy) and (to, src) in h.faked:
+                src = (h.FAKE, src[1])
             return [(self.delay, f, udp(src, to, data))]
         return []
 
@@ -289,6 +350,9 @@ class Lab:
         self.net.join()
         for name in self.hosts:
             subprocess.run(["ip", "netns", "del", ns(name)], check=False)
+            if self.hosts[name].router:
+                subprocess.run(["ip", "netns", "del", ns(name + "-gw")], check=False)
+            shutil.rmtree(f"/etc/netns/{ns(name)}", ignore_errors=True)
         if kind:
             for name in self.hosts:
                 print(f"--- {name} 日志\n{self.log(name)}")
@@ -1171,12 +1235,106 @@ def idle_mapping(bins):
         print("  空闲 90 秒后仍为直连")
 
 
+def routed(i, mapping="stable", **nat):
+    host = home(i, mapping, **nat)
+    host.router = True
+    return host
+
+
+def proxy_of(lab, name):
+    """返回 ("bypassed" 或 "through", 网卡)，没有检测到代理时为空。"""
+    p = lab.status(name)["assist"]["proxy"]
+    return p and ("bypassed" if p["bypassed"] else "through", p["interface"])
+
+
+def proxy_bypass(bins):
+    """a 开启 TUN 代理：绕过它直连。物理网卡中断时改经代理，恢复后切回，期间 TCP 连接不断开。"""
+    helping = {"a": {"assist_strangers": True, "assist_notified": True}}
+    with Lab(bins, a=routed(1), b=home(2), settings=helping) as lab:
+        pair(lab)
+        lab.wait("a", "b", "直连", 10)
+        assert proxy_of(lab, "a") is None
+        time.sleep(2)
+        tcp = lab.tcp("a", "b", 75)
+        proxy = Proxy("198.51.100.99")
+        lab.net.attach("a", proxy, "proxy0")
+        lab.until("绕过代理", 15, lambda: proxy_of(lab, "a") == ("bypassed", "wan0"))
+        time.sleep(3)
+        sent = proxy.sent
+        time.sleep(5)
+        assert proxy.sent == sent, f"仍有 {proxy.sent - sent} 个包经过代理"
+        lab.wait("a", "b", "直连", 5)
+
+        real = lab.hosts["a"]
+        real.down = True
+        took = lab.until("改经代理", 45, lambda: proxy_of(lab, "a") == ("through", "proxy0"))
+        took += lab.until("恢复连接", 20, lambda: all(lab.member(x, y)["path"] for x, y in ("ab", "ba")) and proxy.sent)
+        print(f"  物理网卡中断后，经代理恢复用时 {took:.1f} 秒")
+        # 代理的出口允许任何人连入，但不是本机的地址
+        time.sleep(8)
+        assist = lab.status("a")["assist"]
+        assert (assist["class"], assist["address"]) == ("closed", None), assist
+        real.down = False
+        print(f"  切回用时 {lab.until('切回', 90, lambda: proxy_of(lab, 'a') == ('bypassed', 'wan0')):.1f} 秒")
+        lab.wait("a", "b", "直连", 20)
+        lab.net.detach("a", proxy)
+        lab.until("发现代理关闭", 15, lambda: proxy_of(lab, "a") is None)
+        lab.wait("a", "b", "直连", 10)
+        tcp.finish(45)
+
+
+def proxy_at_start(bins):
+    """a 启动时代理已开启，系统把种子节点的域名解析为假 IP，NAT 也难以打洞，靠端口映射直连。"""
+    public = {"p0": Host("203.0.113.10")}
+    with Lab(bins, public=public, a=routed(1, "varying", portmap=True), b=home(2, "varying")) as lab:
+        lab.stop("a")
+        # 只影响该命名空间中的程序
+        os.makedirs(f"/etc/netns/{ns('a')}", exist_ok=True)
+        with open(f"/etc/netns/{ns('a')}/resolv.conf", "w") as f:
+            f.write("nameserver 172.19.0.2\n")
+        lab.net.names["seed.example.com"] = "203.0.113.10"
+        proxy = Proxy("198.51.100.99")
+        lab.net.attach("a", proxy, "proxy0")
+        lab.start("a")
+        seed = lab.node("p0", password="")
+        lab.ofl("b", "set", "seeds", seed)
+        lab.ofl("a", "set", "seeds", seed.replace("203.0.113.10", "seed.example.com"))
+        took = lab.until("连上种子节点", 20, lambda: any(n["connected"] for n in lab.status("a")["nodes"]))
+        print(f"  经真实地址连上种子节点用时 {took:.1f} 秒")
+        pair(lab)
+        lab.wait("a", "b", "直连", 60)
+        assert lab.hosts["a"].nat.mapped, "应已向物理网络的路由器申请端口映射"
+        assert proxy_of(lab, "a") == ("bypassed", "wan0") and proxy.sent == 0, f"{proxy.sent} 个包经过代理"
+        lab.expect_ping("a", "b")
+
+        # 物理网卡不通时，假 IP 经代理仍然可用
+        lab.hosts["a"].down = True
+        lab.stop("a")
+        lab.start("a")
+        took = lab.until("经代理连上", 60, lambda: proxy_of(lab, "a") == ("through", "proxy0")
+                         and any(n["connected"] for n in lab.status("a")["nodes"]))
+        print(f"  只能经代理上网时，启动后 {took:.1f} 秒连上种子节点")
+
+
+def proxy_second_lan(bins):
+    """绕过代理时，仍能经另一块网卡与其局域网中的设备直连。"""
+    with Lab(bins, a=routed(1, "varying"), b=home(2, "varying")) as lab:
+        lab.net.attach("a", Host("192.168.50.2", lan="lan50"), "lan1")
+        lab.net.attach("b", Host("192.168.50.3", lan="lan50"), "lan1")
+        lab.net.attach("a", Proxy("198.51.100.99"), "proxy0")
+        lab.until("绕过代理", 15, lambda: proxy_of(lab, "a") == ("bypassed", "wan0"))
+        pair(lab)
+        lab.wait("a", "b", "直连", 30)
+        lab.wait("a", "b", "192.168.50.", 5)
+        lab.expect_ping("a", "b")
+
+
 SCENARIOS = {f.__name__: f for f in (
     stable_stable, varying_stable, varying_varying, regular_ports, lossy, failover, two_networks,
     coordinated_by_member, relayed_by_member, port_mapping, local_network, public_nodes, stranger_relay, reach_classes,
     introduced_relay,
     callback_retry, pair_code, pair_code_lan,
-    switch_network, sleeping,
+    switch_network, sleeping, proxy_bypass, proxy_at_start, proxy_second_lan,
     small_mtu, private, restart, idle_mapping, steady, names, recovery_backup, access_rules, subnet_routes, port_forward, broadcast)}
 
 

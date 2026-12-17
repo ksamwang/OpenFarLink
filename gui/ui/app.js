@@ -688,6 +688,11 @@ function settingRow(title, text, control, nested = false) {
     control);
 }
 
+function proxyText(p) {
+  if (!p) return null;
+  return p.bypassed ? T("检测到代理，已绕过，使用网卡 {0}", p.interface) : T("经代理 {0} 连接，延迟可能较高", p.interface);
+}
+
 // 本机页顶部的三项状态：节点、能否从公网访问、协助其他用户
 function overview() {
   const a = status.assist;
@@ -706,7 +711,7 @@ function overview() {
     note && h("p", { class: "sub" }, note));
   return h("div", { class: "panel overview" },
     tile(T("协助节点"), [nodes ? "ok" : "bad", nodes ? T("已连接 {0} 个", nodes) : T("未连接")],
-      nodes ? null : T("请检查网络，确认没有封锁 UDP")),
+      nodes ? proxyText(a.proxy) : T("请检查网络，确认没有封锁 UDP")),
     tile(T("从公网访问本机"), reach, a.ipv6 ? T("IPv6 可以连入") : null),
     tile(T("协助其他用户"), assist, a.paused ? TB(a.paused) : null));
 }

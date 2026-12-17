@@ -1,7 +1,7 @@
 //! 端到端加密的协调：构造、发送和处理 `Introduction`（设计文档 6.4、6.5）。
 
 use std::{
-    net::{IpAddr, SocketAddr, UdpSocket},
+    net::{IpAddr, SocketAddr},
     sync::Arc,
     time::{Duration, Instant},
 };
@@ -14,7 +14,7 @@ use ofl_proto::{
 };
 use tokio::sync::mpsc;
 
-use crate::{Inner, helper::Helper, network::now_unix, session::Session};
+use crate::{Inner, egress, helper::Helper, network::now_unix, session::Session};
 
 /// 协调内容的有效时间，容忍双方的时钟误差。
 const FRESH: u64 = 600;
@@ -342,7 +342,7 @@ impl Inner {
 
     /// 可用于通信的网卡地址，默认路由使用的排在最前。
     pub fn interface_ips(&self) -> Vec<IpAddr> {
-        let own = |ip: IpAddr| self.is_virtual(ip);
+        let own = |ip: IpAddr| self.is_virtual(ip) || self.is_tunnel_address(ip);
         let mut ips: Vec<_> = if_addrs::get_if_addrs()
             .unwrap_or_default()
             .into_iter()
@@ -350,13 +350,10 @@ impl Inner {
             .map(|i| i.ip())
             .filter(|ip| !own(*ip))
             .collect();
-        // 对 UDP 套接字调用 `connect` 只查询路由，不发送数据
-        let source = |bind: &str, to: &str| {
-            let s = UdpSocket::bind(bind).ok()?;
-            s.connect(to).ok()?;
-            Some(s.local_addr().ok()?.ip())
+        let default = match self.bypass() {
+            Some(b) => [false, true].map(|v6| b.egress(v6).map(|e| e.ip)),
+            None => egress::default_sources(),
         };
-        let default = [source("0.0.0.0:0", "8.8.8.8:53"), source("[::]:0", "[2001:4860:4860::8888]:53")];
         ips.sort_by_key(|ip| !default.contains(&Some(*ip)));
         ips.dedup();
         ips.truncate(8);

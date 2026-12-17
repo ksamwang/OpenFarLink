@@ -5,6 +5,7 @@ mod announce;
 mod broadcast;
 mod coordinate;
 mod dht;
+mod egress;
 mod environment;
 mod helper;
 mod homes;
@@ -16,6 +17,7 @@ pub mod pair;
 mod peer;
 mod portmap;
 mod punch;
+mod resolve;
 mod session;
 pub mod settings;
 pub mod store;
@@ -50,6 +52,7 @@ use tokio::{
 
 pub use crate::announce::{Class as ReachClass, Reach};
 pub use crate::dht::DhtStatus;
+pub use crate::egress::Proxy;
 use crate::{
     coordinate::Reply,
     helper::Helper,
@@ -204,6 +207,8 @@ pub(crate) struct Inner {
     pairing_changed: Notify,
     /// 从对方的转发方案中得知的介绍人（设计文档 6.12）。
     introducers: Mutex<HashMap<PublicKey, NodeRef>>,
+    /// 占用默认路由的代理，以及是否正在绕过它。
+    egress: Mutex<egress::State>,
     /// 网络环境每次变化时加一。
     env: watch::Sender<u64>,
     /// 同时只运行一个端口碰撞，避免触发路由器限制。
@@ -501,6 +506,7 @@ impl Node {
             introducers: Mutex::default(),
             pairing: Mutex::default(),
             pairing_changed: Notify::new(),
+            egress: Mutex::default(),
             env: watch::Sender::new(0),
             collision: Arc::new(Semaphore::new(1)),
             postponed: Mutex::default(),
@@ -513,6 +519,9 @@ impl Node {
             tasks: Mutex::default(),
         });
         inner.restore_joins(joins);
+        // 先确定出口再开始联系他人
+        inner.detect_proxy().await;
+        inner.spawn(egress::run(inner.clone()));
         inner.spawn(dispatch_probes(inner.clone(), probes));
         inner.spawn(accept_loop(inner.clone()));
         for listener in tcp {
@@ -591,6 +600,11 @@ impl Node {
 
     pub fn assist_stats(&self) -> ofl_assist::Stats {
         self.inner.assist.stats()
+    }
+
+    /// 检测到的代理或 VPN。没有时为空。
+    pub fn proxy(&self) -> Option<Proxy> {
+        self.inner.proxy()
     }
 
     /// 本机能否从公网到达。`None` 表示尚未确定。

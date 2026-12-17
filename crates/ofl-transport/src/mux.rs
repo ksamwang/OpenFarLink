@@ -8,7 +8,7 @@ use std::{
     fmt,
     future::Future,
     io::{self, IoSliceMut},
-    net::{IpAddr, Ipv6Addr, SocketAddr, SocketAddrV6},
+    net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV6},
     num::NonZeroUsize,
     pin::Pin,
     sync::{
@@ -24,7 +24,9 @@ use noq::udp::{self, RecvMeta, UdpSocketState};
 use tokio::{io::Interest, net::UdpSocket, sync::mpsc};
 
 use ofl_identity::PublicKey;
-use ofl_proto::probe;
+use ofl_proto::{is_public, probe};
+
+use crate::egress::{BY_SOURCE, Egress, Exit};
 
 pub type SockId = usize;
 
@@ -86,10 +88,29 @@ pub struct ProbeIn {
     pub data: Bytes,
 }
 
-struct Phys {
+pub(crate) struct Phys {
     id: SockId,
     io: UdpSocket,
     state: UdpSocketState,
+    /// 已绑定到某块网卡。
+    bound: bool,
+    /// 固定使用打开时指定的出口，不受 [`Mux::set_exit`] 影响。
+    fixed: bool,
+}
+
+/// 发送一个包所用的套接字和源地址。
+struct Pick {
+    phys: Arc<Phys>,
+    source: Option<IpAddr>,
+    /// 源地址决定了网卡，不能改由系统选择，否则会进入代理。
+    strict: bool,
+}
+
+impl Phys {
+    fn new(id: SockId, sock: std::net::UdpSocket, bound: bool, fixed: bool) -> io::Result<Arc<Self>> {
+        let state = UdpSocketState::new((&sock).into())?;
+        Ok(Arc::new(Self { id, io: UdpSocket::from_std(sock)?, state, bound, fixed }))
+    }
 }
 
 /// 虚拟地址数量上限。陌生来源也会占用条目，超出时回收最久未使用的部分。
@@ -163,7 +184,10 @@ impl RouteTable {
 }
 
 pub struct Mux {
+    /// 同一编号可能有两个套接字：端口相同，其中一个绑定到物理网卡。
     socks: RwLock<Arc<Vec<Arc<Phys>>>>,
+    /// IPv4 和 IPv6 公网流量的出口。
+    exits: RwLock<[Exit; 2]>,
     next_sock: Mutex<SockId>,
     routes: Mutex<RouteTable>,
     relays: RwLock<HashMap<u32, mpsc::Sender<Bytes>>>,
@@ -184,8 +208,13 @@ impl fmt::Debug for Mux {
     }
 }
 
-fn bind_udp(addr: SocketAddr) -> io::Result<std::net::UdpSocket> {
-    use socket2::{Domain, Protocol, Socket, Type};
+/// `egress` 不为空时只从该网卡收发，`addr` 只用其中的端口。`share` 为占用同一端口的其他套接字。
+pub(crate) fn bind_udp(
+    mut addr: SocketAddr,
+    egress: Option<&Egress>,
+    share: &[Arc<Phys>],
+) -> io::Result<std::net::UdpSocket> {
+    use socket2::{Domain, Protocol, SockRef, Socket, Type};
     let s = Socket::new(Domain::for_address(addr), Type::DGRAM, Some(Protocol::UDP))?;
     if addr.is_ipv6() {
         s.set_only_v6(true)?;
@@ -194,8 +223,27 @@ fn bind_udp(addr: SocketAddr) -> io::Result<std::net::UdpSocket> {
     // 系统默认值较小，突发流量时容易丢包。超过系统上限时按上限设置
     let _ = s.set_recv_buffer_size(SOCKET_BUFFER);
     let _ = s.set_send_buffer_size(SOCKET_BUFFER);
-    s.bind(&addr.into())?;
+    if let Some(e) = egress {
+        addr = e.prepare(&SockRef::from(&s), addr.port())?;
+    }
+    if share.is_empty() {
+        s.bind(&addr.into())?;
+        return Ok(s.into());
+    }
+    // 只在绑定时允许共用端口，之后立即取消，以免其他程序也能占用
+    let set = |on| share.iter().try_for_each(|p| reuse(&SockRef::from(&p.io), on));
+    let bound = set(true).and_then(|()| reuse(&SockRef::from(&s), true)).and_then(|()| s.bind(&addr.into()));
+    set(false)?;
+    bound?;
+    reuse(&SockRef::from(&s), false)?;
     Ok(s.into())
+}
+
+fn reuse(s: &socket2::SockRef<'_>, on: bool) -> io::Result<()> {
+    // macOS 上两个套接字绑定完全相同的地址时需要 SO_REUSEPORT
+    #[cfg(target_os = "macos")]
+    s.set_reuse_port(on)?;
+    s.set_reuse_address(on)
 }
 
 fn route_id(virt: SocketAddr) -> Option<u64> {
@@ -209,6 +257,7 @@ impl Mux {
         let (probes, rx) = mpsc::channel(1024);
         let mut mux = Self {
             socks: Default::default(),
+            exits: Default::default(),
             next_sock: Default::default(),
             routes: Default::default(),
             relays: Default::default(),
@@ -230,20 +279,103 @@ impl Mux {
     }
 
     /// 可在运行中调用。新套接字立即参与收发，不影响已有连接。
+    /// 绕过代理期间新开的套接字只用于联系公网地址，直接绑定到物理网卡。
     pub fn add_socket(&self, addr: SocketAddr) -> io::Result<SockId> {
-        let sock = bind_udp(addr)?;
-        let state = UdpSocketState::new((&sock).into())?;
+        let exit = self.exit(addr.is_ipv6());
+        match exit {
+            Exit::Via(e) if !BY_SOURCE && addr.ip().is_unspecified() => self.add(addr, Some(&e), false),
+            _ => self.add(addr, None, false),
+        }
+    }
+
+    /// 打开固定从 `egress` 收发的套接字，为空时固定由系统路由决定，都不受当前出口的影响。
+    /// 用于比较两种出口是否可用。
+    pub fn add_fixed_socket(&self, v6: bool, egress: Option<&Egress>) -> io::Result<SockId> {
+        let any = if v6 { Ipv6Addr::UNSPECIFIED.into() } else { Ipv4Addr::UNSPECIFIED.into() };
+        self.add(SocketAddr::new(any, 0), egress, true)
+    }
+
+    fn add(&self, addr: SocketAddr, egress: Option<&Egress>, fixed: bool) -> io::Result<SockId> {
+        let sock = bind_udp(addr, egress, &[])?;
         let mut next = self.next_sock.lock().unwrap();
         let id = *next;
         *next += 1;
-        let phys = Arc::new(Phys { id, io: UdpSocket::from_std(sock)?, state });
+        let phys = Phys::new(id, sock, egress.is_some(), fixed)?;
+        self.edit_sockets(|list| list.push(phys));
+        Ok(id)
+    }
+
+    fn edit_sockets(&self, f: impl FnOnce(&mut Vec<Arc<Phys>>)) {
         let mut socks = self.socks.write().unwrap();
         let mut list = (**socks).clone();
-        list.push(phys);
+        f(&mut list);
         *socks = Arc::new(list);
         drop(socks);
         self.wake();
-        Ok(id)
+    }
+
+    /// 某个地址族的公网流量的出口。
+    pub fn exit(&self, v6: bool) -> Exit {
+        self.exits.read().unwrap()[usize::from(v6)].clone()
+    }
+
+    /// 改变公网流量的出口。已有套接字的端口不变，私有地址仍由系统路由决定。
+    /// 无法绑定到网卡时返回错误，出口不变。
+    pub fn set_exit(&self, v6: bool, exit: Exit) -> io::Result<()> {
+        let old = self.exit(v6);
+        if old == exit {
+            return Ok(());
+        }
+        if let (Exit::Via(a), Exit::Via(b)) = (&old, &exit)
+            && a.same_interface(b)
+        {
+            self.exits.write().unwrap()[usize::from(v6)] = exit;
+            return Ok(());
+        }
+        let same = |p: &Phys| p.io.local_addr().is_ok_and(|a| a.is_ipv6() == v6);
+        let current = self.socks.read().unwrap().clone();
+        // 绕过期间单独打开的套接字没有对应的系统套接字，保留到用完为止
+        let plain: Vec<_> = current.iter().filter(|p| same(p) && !p.bound && !p.fixed).cloned().collect();
+        let twins = |p: &Phys| p.bound && plain.iter().any(|q| q.id == p.id);
+        let mut fresh = Vec::new();
+        if let Exit::Via(e) = &exit
+            && !BY_SOURCE
+        {
+            for p in &plain {
+                let share: Vec<_> = current.iter().filter(|q| q.id == p.id).cloned().collect();
+                let twin = bind_udp(p.io.local_addr()?, Some(e), &share)?;
+                fresh.push(Phys::new(p.id, twin, true, false)?);
+            }
+        }
+        self.edit_sockets(|list| {
+            list.retain(|p| !twins(p));
+            list.extend(fresh);
+        });
+        self.exits.write().unwrap()[usize::from(v6)] = exit;
+        Ok(())
+    }
+
+    /// 选择发往 `to` 的套接字和源地址。`reply_from` 为对方先发起时所用的本机地址。
+    /// 返回 `None` 时应丢弃。
+    fn pick(&self, sock: SockId, to: IpAddr, reply_from: Option<IpAddr>) -> Option<Pick> {
+        let socks = self.socks.read().unwrap();
+        let mut found = socks.iter().filter(|p| p.id == sock);
+        let first = found.next()?;
+        if first.fixed {
+            return Some(Pick { phys: first.clone(), source: None, strict: false });
+        }
+        let public = is_public(to);
+        let exits = self.exits.read().unwrap();
+        let via = match &exits[usize::from(to.is_ipv6())] {
+            // 从哪块网卡收到，就从哪块网卡回应
+            Exit::Via(e) if reply_from.map_or(public, |ip| e.ips.contains(&ip)) => Some(e.ip),
+            Exit::Blocked if public && reply_from.is_none() => return None,
+            _ => None,
+        };
+        let phys = if first.bound == via.is_some() { first } else { found.next().unwrap_or(first) };
+        let strict = BY_SOURCE && via.is_some();
+        let source = reply_from.or(via.filter(|_| strict));
+        Some(Pick { phys: phys.clone(), source, strict })
     }
 
     pub fn remove_sockets(&self, ids: &HashSet<SockId>) {
@@ -336,7 +468,12 @@ impl Mux {
         if self.is_blocked(&Route::Direct { sock, addr: to }) {
             return Ok(());
         }
-        let phys = self.phys(sock).ok_or(io::ErrorKind::NotFound)?;
+        let Some(Pick { phys, source, .. }) = self.pick(sock, to.ip(), None) else {
+            return match self.phys(sock) {
+                Some(_) => Ok(()),
+                None => Err(io::ErrorKind::NotFound.into()),
+            };
+        };
         {
             let mut probed = self.probed.lock().unwrap();
             if probed.len() >= MAX_PROBED {
@@ -347,7 +484,12 @@ impl Mux {
             }
             probed.insert(to.ip().to_canonical(), Instant::now());
         }
-        phys.io.try_send_to(data, to).map(|_| ())
+        if source.is_none() {
+            return phys.io.try_send_to(data, to).map(|_| ());
+        }
+        let out =
+            udp::Transmit { destination: to, ecn: None, contents: data, segment_size: None, src_ip: source };
+        phys.io.try_io(Interest::WRITABLE, || phys.state.try_send((&phys.io).into(), &out))
     }
 
     /// 本机在 `before` 之前是否可能向 `ip` 发过包，经此 IP 的 NAT 过滤因而可能已经放行。
@@ -516,7 +658,7 @@ type WritableFut = Pin<Box<dyn Future<Output = io::Result<()>> + Send + Sync>>;
 
 struct MuxSender {
     mux: Arc<Mux>,
-    writable: Option<(SockId, WritableFut)>,
+    writable: Option<(Arc<Phys>, WritableFut)>,
 }
 
 impl fmt::Debug for MuxSender {
@@ -551,20 +693,22 @@ impl noq::UdpSender for MuxSender {
                 Poll::Ready(Ok(()))
             }
             Route::Direct { sock, addr } => {
-                let Some(phys) = self.mux.phys(sock) else { return Poll::Ready(Ok(())) };
+                let Some(Pick { phys, source, strict }) = self.mux.pick(sock, addr.ip(), reply_from) else {
+                    return Poll::Ready(Ok(()));
+                };
                 let mut out = udp::Transmit {
                     destination: addr,
                     ecn: t.ecn,
                     contents: t.contents,
                     segment_size: t.segment_size,
-                    src_ip: reply_from,
+                    src_ip: source,
                 };
                 loop {
                     match phys.io.try_io(Interest::WRITABLE, || phys.state.try_send((&phys.io).into(), &out))
                     {
                         Err(e) if e.kind() == io::ErrorKind::WouldBlock => {}
-                        // 该本机地址可能刚刚消失
-                        Err(_) if out.src_ip.is_some() => {
+                        // 该本机地址可能刚刚消失。绕过代理时不能改由系统选择，否则会进入代理
+                        Err(_) if out.src_ip.is_some() && !strict => {
                             out.src_ip = None;
                             continue;
                         }
@@ -574,9 +718,10 @@ impl noq::UdpSender for MuxSender {
                         }
                         Ok(()) => return Poll::Ready(Ok(())),
                     }
-                    if self.writable.as_ref().is_none_or(|w| w.0 != sock) {
+                    if self.writable.as_ref().is_none_or(|w| !Arc::ptr_eq(&w.0, &phys)) {
                         let phys = phys.clone();
-                        self.writable = Some((sock, Box::pin(async move { phys.io.writable().await })));
+                        self.writable =
+                            Some((phys.clone(), Box::pin(async move { phys.io.writable().await })));
                     }
                     let res = ready!(self.writable.as_mut().unwrap().1.as_mut().poll(cx));
                     self.writable = None;
@@ -670,5 +815,54 @@ mod tests {
         mux.virt_at(Route::Direct { sock: 0, addr: "3.3.3.3:3".parse().unwrap() }, Some(ip("127.0.0.1")));
         assert!(!mux.contacted(ip("3.3.3.3"), before));
         assert!(mux.contacted(ip("3.3.3.3"), Instant::now() + Duration::from_secs(1)));
+    }
+
+    /// 用回环网卡代替物理网卡：公网地址改由它发出，私有地址不变，端口始终相同。
+    #[tokio::test]
+    async fn public_traffic_leaves_through_the_chosen_interface() {
+        let (mux, mut probes) = Mux::bind(&["0.0.0.0:0".parse().unwrap()]).unwrap();
+        let port = mux.socket_addr(0).unwrap().port();
+        let lo = if_addrs::get_if_addrs().unwrap().into_iter().find(|i| i.is_loopback() && i.ip().is_ipv4());
+        let lo = lo.unwrap();
+        let egress =
+            Egress { name: lo.name.clone(), index: lo.index.unwrap(), ip: lo.ip(), ips: vec![lo.ip()] };
+        let (public, private) = ("8.8.8.8".parse().unwrap(), "192.168.1.1".parse().unwrap());
+        let via = |to, from| mux.pick(0, to, from).map(|p| p.phys.bound || p.strict);
+        assert_eq!(via(public, None), Some(false));
+
+        mux.set_exit(false, Exit::Via(egress.clone())).unwrap();
+        assert_eq!(via(public, None), Some(true));
+        assert_eq!(via(private, None), Some(false));
+        // 从哪块网卡收到，就从哪块回应
+        assert_eq!(via(public, Some(private)), Some(false));
+        assert_eq!(via(private, Some(egress.ip)), Some(true));
+        assert!(mux.socks.read().unwrap().iter().all(|p| p.io.local_addr().unwrap().port() == port));
+        // 其他程序不能占用同一端口
+        assert!(std::net::UdpSocket::bind(("0.0.0.0", port)).is_err());
+
+        // 两个套接字中无论哪个收到，编号都不变
+        let mut socket = MuxSocket::new(mux.clone());
+        let peer = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+        let mut receive = async || {
+            peer.send_to(&[0x03; 40], ("127.0.0.1", port)).unwrap();
+            let pump = std::future::poll_fn(|cx| {
+                let mut buf = [0; 2048];
+                let mut bufs = [IoSliceMut::new(&mut buf)];
+                noq::AsyncUdpSocket::poll_recv(&mut socket, cx, &mut bufs, &mut [RecvMeta::default()])
+            });
+            let got = tokio::select! {
+                p = probes.recv() => p,
+                _ = pump => None,
+                () = tokio::time::sleep(Duration::from_secs(5)) => None,
+            };
+            assert_eq!(got.map(|p| p.sock), Some(0));
+        };
+        receive().await;
+        mux.set_exit(false, Exit::Blocked).unwrap();
+        assert!(mux.pick(0, public, None).is_none());
+        assert_eq!(mux.socket_count(), 1);
+        receive().await;
+        mux.set_exit(false, Exit::System).unwrap();
+        assert_eq!(via(public, None), Some(false));
     }
 }

@@ -35,8 +35,11 @@ data-encoding = "2"
 fastrand = "2"
 if-addrs = "0.16"
 idna = "1"
+ipconfig = { version = "0.3", default-features = false }
 jni = "0.21"
+igd-next = { version = "0.18", default-features = false, features = ["aio_tokio"] }
 hpke = { version = "0.15", default-features = false, features = ["alloc", "chacha", "getrandom", "x25519"] }
+netdev = { version = "0.48", default-features = false, features = ["gateway"] }
 portmapper = { version = "0.20", default-features = false }
 prost = "0.14"
 proptest = { version = "1", default-features = false, features = ["std"] }
