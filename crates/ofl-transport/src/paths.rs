@@ -76,6 +76,8 @@ pub struct Paths {
     health: Mutex<HashMap<PathId, Health>>,
     /// 上次检查时每条路径已发出的数据报数。
     sent: Mutex<HashMap<PathId, u64>>,
+    /// 上次检查时每条路径已发出的数据报数和收到的 ping 数，供 [`Self::answer`] 使用。
+    pinged: Mutex<HashMap<PathId, (u64, u64)>>,
     /// 路径集合或选择每次变化时加一。
     changed: watch::Sender<u64>,
 }
@@ -88,6 +90,7 @@ impl Paths {
             live: Mutex::new(BTreeSet::from([PathId::ZERO])),
             health: Mutex::default(),
             sent: Mutex::default(),
+            pinged: Mutex::default(),
             changed: watch::Sender::new(0),
         });
         let mut events = conn.path_events();
@@ -112,6 +115,8 @@ impl Paths {
                 }
                 if side.is_client() {
                     this.check_health();
+                } else {
+                    this.answer();
                 }
                 ticks += 1;
                 if ticks.is_multiple_of(SPEAK_EVERY) {
@@ -145,6 +150,27 @@ impl Paths {
         if changed {
             self.select();
             self.changed.send_modify(|n| *n += 1);
+        }
+    }
+
+    /// 服务端在收到 ping 的路径上回一个包。
+    ///
+    /// 确认可能经其他路径送回，而客户端只看这条路径上有没有收到包，等不到就判定中断，
+    /// 用时比 [`Self::speak`] 的间隔短。只由服务端回应，双方不会互相触发。
+    fn answer(&self) {
+        let Some(conn) = self.conn.upgrade() else { return };
+        let live = self.live.lock().unwrap().clone();
+        let mut pinged = self.pinged.lock().unwrap();
+        pinged.retain(|id, _| live.contains(id));
+        for id in live {
+            let Some(s) = conn.path_stats(id) else { continue };
+            let (sent, pings) = (s.udp_tx.datagrams, s.frame_rx.ping);
+            let old = pinged.insert(id, (sent, pings));
+            if old.is_some_and(|o| o.0 == sent && o.1 != pings)
+                && let Some(path) = conn.path(id)
+            {
+                let _ = path.ping();
+            }
         }
     }
 

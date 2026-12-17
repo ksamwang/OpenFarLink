@@ -12,6 +12,7 @@
 **修正**：
 
 - 经代理上网时，不再把代理服务器的地址当作本机的公网地址公布，也不会因此成为公共节点。
+- 网络正常时，不再把备用的转发路径误判为中断。双方都需要更新。
 
 ---
 
@@ -23,6 +24,7 @@
 **Fixed**:
 
 - When traffic goes through a proxy, the proxy server's address is no longer announced as this device's public address, and the device no longer becomes a public node because of it.
+- The standby relay path is no longer reported as down while the network is fine. Both devices need this version.
 
 ## v0.3.0
 
