@@ -1271,7 +1271,8 @@ def proxy_bypass(bins):
         took += lab.until("恢复连接", 20, lambda: all(lab.member(x, y)["path"] for x, y in ("ab", "ba")) and proxy.sent)
         print(f"  物理网卡中断后，经代理恢复用时 {took:.1f} 秒")
         # 代理的出口允许任何人连入，但不是本机的地址
-        time.sleep(8)
+        lab.until("改为不可连入", 15, lambda: lab.status("a")["assist"]["class"] == "closed")
+        time.sleep(5)
         assist = lab.status("a")["assist"]
         assert (assist["class"], assist["address"]) == ("closed", None), assist
         real.down = False

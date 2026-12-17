@@ -257,7 +257,17 @@ pub async fn run(inner: Arc<Inner>) {
         let proxied = inner.proxied();
         let (class, ipv6) = match proxied {
             true => (Some(Class::Closed), None),
-            false => (inner.check_reachable().await, inner.check_ipv6().await),
+            false => {
+                let check = async { (inner.check_reachable().await, inner.check_ipv6().await) };
+                tokio::select! {
+                    result = check => result,
+                    // 等待回连可能要很久，网络变化后结果已经过时
+                    Ok(()) = env.changed() => {
+                        since = Instant::now();
+                        continue;
+                    }
+                }
+            }
         };
         {
             let mut reach = inner.reach.lock().unwrap();
