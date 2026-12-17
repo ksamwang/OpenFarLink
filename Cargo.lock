@@ -1944,7 +1944,7 @@ dependencies = [
 
 [[package]]
 name = "ofl-android"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "fastrand",
@@ -1963,7 +1963,7 @@ dependencies = [
 
 [[package]]
 name = "ofl-api"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1971,7 +1971,7 @@ dependencies = [
 
 [[package]]
 name = "ofl-assist"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "bytes",
@@ -1987,7 +1987,7 @@ dependencies = [
 
 [[package]]
 name = "ofl-cli"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1997,7 +1997,7 @@ dependencies = [
 
 [[package]]
 name = "ofl-daemon"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -2017,14 +2017,14 @@ dependencies = [
 
 [[package]]
 name = "ofl-dht"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "fastrand",
 ]
 
 [[package]]
 name = "ofl-discovery"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "fastrand",
  "ofl-identity",
@@ -2033,7 +2033,7 @@ dependencies = [
 
 [[package]]
 name = "ofl-identity"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "bip39",
  "data-encoding",
@@ -2049,7 +2049,7 @@ dependencies = [
 
 [[package]]
 name = "ofl-nat"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "fastrand",
  "ofl-proto",
@@ -2057,7 +2057,7 @@ dependencies = [
 
 [[package]]
 name = "ofl-net"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "idna",
  "tun-rs",
@@ -2065,7 +2065,7 @@ dependencies = [
 
 [[package]]
 name = "ofl-node"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "bytes",
@@ -2096,7 +2096,7 @@ dependencies = [
 
 [[package]]
 name = "ofl-proto"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "ofl-identity",
  "prost",
@@ -2106,7 +2106,7 @@ dependencies = [
 
 [[package]]
 name = "ofl-service"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "fastrand",
@@ -2124,7 +2124,7 @@ dependencies = [
 
 [[package]]
 name = "ofl-transport"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "bytes",

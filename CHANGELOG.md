@@ -2,7 +2,7 @@
 
 每个版本的说明分中英文两部分。发布流程取对应版本一节作为 GitHub Release 的说明。
 
-## 未发布 / Unreleased
+## v0.4.0
 
 **新功能**：
 
@@ -13,6 +13,8 @@
 
 - 经代理上网时，不再把代理服务器的地址当作本机的公网地址公布，也不会因此成为公共节点。
 - 网络正常时，不再把备用的转发路径误判为中断。双方都需要更新。
+
+与 v0.3.0 的设备可以互通。绕过代理在 macOS 上还没有在真机测试过。
 
 ---
 
@@ -25,6 +27,8 @@
 
 - When traffic goes through a proxy, the proxy server's address is no longer announced as this device's public address, and the device no longer becomes a public node because of it.
 - The standby relay path is no longer reported as down while the network is fine. Both devices need this version.
+
+Works with devices running v0.3.0. Bypassing proxies has not been tested on a real Mac yet.
 
 ## v0.3.0
 
