@@ -2,19 +2,23 @@
 
 每个版本的说明分中英文两部分。发布流程取对应版本一节作为 GitHub Release 的说明。
 
-## 未发布
+## v0.4.1
 
 **修正**：
 
-- 切换网络后，一方已恢复直连，另一方有时仍一直经转发发送，延迟偏高。由发起连接的一方通知，两台设备都更新后才能完全避免。
+- 切换网络后，一方已恢复直连，另一方有时仍一直经转发发送，延迟偏高。两台设备都需要更新。
 - 切换网络后，不再因混用旧的公网地址而误判为“双方的 NAT 都难以打洞”，恢复直连不再偶尔拖到半分钟左右。
+
+与 v0.4.0 的设备可以互通。
 
 ---
 
 **Fixed**:
 
-- After switching networks, one device could return to a direct connection while the other kept sending through a relay, with higher latency. The connecting side sends the notice, so both devices need this version to avoid it completely.
+- After switching networks, one device could return to a direct connection while the other kept sending through a relay, with higher latency. Both devices need this version.
 - After switching networks, outdated public addresses no longer cause a false "both NATs are hard to punch" verdict, which could delay the direct connection by about half a minute.
+
+Works with devices running v0.4.0.
 
 ## v0.4.0
 
