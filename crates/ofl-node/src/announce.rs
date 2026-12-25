@@ -128,10 +128,9 @@ impl Inner {
             .helpers()
             .iter()
             .flat_map(|h| h.observed.lock().unwrap().clone())
-            .map(|o| o.seen)
-            .filter(|a| a.is_ipv4() && (is_public(a.ip()) || self.config.allow_private))
+            .filter(|o| o.seen.is_ipv4() && (is_public(o.seen.ip()) || self.config.allow_private))
             .collect();
-        ofl_nat::classify(&observed)
+        helper::mapping(observed)
     }
 
     /// 请协助者检查，并按结果分类。没有得到任何结果时返回 `None`。

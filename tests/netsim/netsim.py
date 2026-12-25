@@ -1058,6 +1058,23 @@ def switch_network(bins):
             tcp.finish(12)
 
 
+def switch_both(bins):
+    """两台设备先后换网：不把旧的公网地址当作对称 NAT，也不长时间停留在转发。"""
+    with Lab(bins, a=home(1), b=home(2)) as lab:
+        pair(lab)
+        lab.wait("a", "b", "直连", 10)
+        time.sleep(2)
+        for i, victim in enumerate("abab"):
+            lab.net.detach(victim, lab.hosts[victim])
+            time.sleep(1)
+            lab.hosts[victim] = home(7 + i)
+            lab.net.attach(victim, lab.hosts[victim], f"wan{i + 1}")
+            time.sleep(4)
+            print(f"  {victim} 切换后，恢复直连用时不超过 {4 + lab.wait('a', 'b', '直连', 16):.1f} 秒")
+            time.sleep(2)
+        assert "端口碰撞" not in lab.log("a") + lab.log("b"), "双方都是稳定映射，不应使用端口碰撞"
+
+
 def sleeping(bins):
     """设备休眠一段时间，醒来后自动恢复直连。"""
     with Lab(bins, a=home(1), b=home(2)) as lab:
@@ -1335,7 +1352,7 @@ SCENARIOS = {f.__name__: f for f in (
     coordinated_by_member, relayed_by_member, port_mapping, local_network, public_nodes, stranger_relay, reach_classes,
     introduced_relay,
     callback_retry, pair_code, pair_code_lan,
-    switch_network, sleeping, proxy_bypass, proxy_at_start, proxy_second_lan,
+    switch_network, switch_both, sleeping, proxy_bypass, proxy_at_start, proxy_second_lan,
     small_mtu, private, restart, idle_mapping, steady, names, recovery_backup, access_rules, subnet_routes, port_forward, broadcast)}
 
 

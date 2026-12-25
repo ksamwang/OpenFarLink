@@ -16,6 +16,7 @@ use anyhow::{Context, bail};
 use bytes::Bytes;
 use noq::{Connection, RecvStream, SendStream};
 use ofl_identity::{NodeRef, PublicKey, SecretKey};
+use ofl_nat::NatBehavior;
 use ofl_proto::{
     ALPN_NODE,
     control::{StreamKind, StreamOpen},
@@ -48,6 +49,17 @@ const FEW_NODES: usize = 8;
 pub struct Observation {
     pub target: SocketAddr,
     pub seen: SocketAddr,
+    /// 观测时的网络环境，即 `Inner::env` 的值。
+    pub epoch: u64,
+}
+
+/// 判断 NAT 的映射方式，只采用最近一次网络环境中的观测结果。
+///
+/// 同网络设备只在登记时告知一次，换网后仍是旧地址。与新地址混在一起，会误判为对称 NAT。
+pub fn mapping(observed: Vec<Observation>) -> NatBehavior {
+    let newest = observed.iter().map(|o| o.epoch).max();
+    let current = observed.iter().filter(|o| Some(o.epoch) == newest);
+    ofl_nat::classify(&current.map(|o| o.seen).collect::<Vec<_>>())
 }
 
 struct Observer {
@@ -152,6 +164,7 @@ impl Helper {
     pub async fn observe(&self, inner: &Inner, sock: SockId, port: usize) -> Option<Observation> {
         let o = self.observer.as_ref()?;
         let target = *o.targets.get(port)?;
+        let epoch = *inner.env.borrow();
         let (tx, mut rx) = mpsc::channel(8);
         // 同一会话可能同时有多个查询，用事务 ID 区分
         let txn = u64::from_be_bytes(ofl_identity::random());
@@ -163,7 +176,7 @@ impl Helper {
             let Ok(Some(p)) = tokio::time::timeout(OBSERVE_TIMEOUT, rx.recv()).await else { continue };
             if let Some(Probe { kind: Kind::Observed, addr: Some(addr), .. }) = Probe::decode(&p.data, &o.key)
             {
-                seen = Some(Observation { target, seen: addr });
+                seen = Some(Observation { target, seen: addr, epoch });
                 break;
             }
         }
@@ -388,6 +401,7 @@ async fn run(
     node: Option<NodeRef>,
 ) -> anyhow::Result<()> {
     let member = node.is_none();
+    let epoch = *inner.env.borrow();
     let password = node.as_ref().map(|n| n.password.clone()).unwrap_or_default();
     let reference = node.clone();
     let register = |inner: &Inner| Register {
@@ -410,7 +424,8 @@ async fn run(
         Some(Route::Direct { sock, addr }) if inner.is_main(sock) => Some(addr),
         _ => None,
     };
-    let observed = direct.zip(info.observed.parse().ok()).map(|(target, seen)| Observation { target, seen });
+    let observed =
+        direct.zip(info.observed.parse().ok()).map(|(target, seen)| Observation { target, seen, epoch });
     let observer = direct.filter(|_| !member && info.observe_port != 0).and_then(|addr| {
         Some(Observer {
             session: array(&info.observe_session, "observe_session").ok()?,
@@ -546,4 +561,23 @@ pub async fn check_ipv6(inner: &Inner, node: &NodeRef) -> Option<(SocketAddr, bo
         }
     };
     tokio::time::timeout(CHECK_TIMEOUT, result).await.ok()?
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mapping_ignores_addresses_from_before_a_network_change() {
+        let see = |ip: u8, port, epoch| Observation {
+            target: ([203, 0, 113, 1], port).into(),
+            seen: ([198, 51, 100, ip], port).into(),
+            epoch,
+        };
+        // 同网络设备登记时看到的旧地址，与换网后节点看到的新地址不同
+        assert_eq!(mapping(vec![see(1, 7000, 0), see(2, 7000, 1), see(2, 7000, 1)]), NatBehavior::Stable);
+        assert_eq!(mapping(vec![see(2, 7000, 1), see(2, 7001, 1)]), NatBehavior::Varying);
+        assert_eq!(mapping(vec![see(1, 7000, 0), see(2, 7000, 1)]), NatBehavior::Unknown);
+        assert_eq!(mapping(vec![]), NatBehavior::Unknown);
+    }
 }

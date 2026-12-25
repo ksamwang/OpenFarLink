@@ -37,6 +37,7 @@ sudo python3 tests/netsim/netsim.py target/release
 | `pair_code_lan` | 没有任何节点，同一局域网的两台设备经组播用短码配对 |
 | `reach_classes` | 按 NAT 的映射和过滤方式分出可达、可介绍和只能向外连接三类，第三方回连由普通设备完成 |
 | `switch_network` | 切换到另一个网络，TCP 连接不断开 |
+| `switch_both` | 两台设备先后换网，双方都很快恢复直连，不误判为对称 NAT |
 | `sleeping` | 休眠后醒来，自动恢复直连 |
 | `proxy_bypass` | 开启 TUN 代理后仍经物理网卡直连；物理网卡中断时改经代理，恢复后切回，TCP 连接不断开 |
 | `proxy_at_start` | 启动时代理已开启，域名解析为假 IP：连上种子节点，并向物理网络的路由器申请端口映射 |

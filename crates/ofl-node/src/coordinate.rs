@@ -14,7 +14,12 @@ use ofl_proto::{
 };
 use tokio::sync::mpsc;
 
-use crate::{Inner, egress, helper::Helper, network::now_unix, session::Session};
+use crate::{
+    Inner, egress,
+    helper::{self, Helper},
+    network::now_unix,
+    session::Session,
+};
 
 /// 协调内容的有效时间，容忍双方的时钟误差。
 const FRESH: u64 = 600;
@@ -271,19 +276,18 @@ impl Inner {
     /// 汇总各协助者的观测结果，判断 NAT 行为并列出候选地址。
     pub async fn local(self: &Arc<Self>) -> Local {
         let helpers = self.helpers();
-        let observed: Vec<_> = helpers.iter().flat_map(|h| h.observed.lock().unwrap().clone()).collect();
+        let mut observed: Vec<_> = helpers.iter().flat_map(|h| h.observed.lock().unwrap().clone()).collect();
         // 驻留在本机自己的节点上时，看到的是回环地址，没有参考价值
         let bound = self.transport.mux.socket_addr(0).is_some_and(|a| !a.ip().is_unspecified());
-        let observed: Vec<_> =
-            observed.into_iter().map(|o| o.seen).filter(|a| bound || !a.ip().is_loopback()).collect();
+        observed.retain(|o| bound || !o.seen.ip().is_loopback());
         // 同一局域网的设备看到的是私有地址，不能用来判断 NAT 的映射方式
         let public =
             |a: &SocketAddr| self.config.allow_private || ofl_nat::is_public(a.ip()) || a.ip().is_loopback();
-        let v4: Vec<_> = observed.iter().filter(|a| a.is_ipv4() && public(a)).copied().collect();
-        let nat = ofl_nat::classify(&v4);
+        let v4 = observed.iter().filter(|o| o.seen.is_ipv4() && public(&o.seen)).copied().collect();
+        let nat = helper::mapping(v4);
         let mut candidates = self.local_addresses();
         candidates.extend(self.mapped.borrow().iter());
-        candidates.extend(&observed);
+        candidates.extend(observed.iter().map(|o| o.seen));
         let mut unique = Vec::new();
         for c in candidates {
             if !unique.contains(&c) {

@@ -200,7 +200,7 @@ impl Paths {
     fn on_event(&self, event: PathEvent, side: Side) {
         match event {
             PathEvent::Established { id, .. } => {
-                self.live.lock().unwrap().insert(id);
+                self.admit(id, side);
                 let path = self.conn.upgrade().and_then(|c| c.path(id));
                 if let Some(Ok(addr)) = path.map(|p| p.remote_address()) {
                     self.mux.confirm(addr);
@@ -293,9 +293,24 @@ impl Paths {
             .context("新增路径超时")?
             .with_context(|| format!("新增路径失败：{route}"))?;
         // 不等事件任务处理，返回后调用方即可看到新路径
-        self.live.lock().unwrap().insert(path.id());
+        self.admit(path.id(), Side::Client);
         self.select();
         Ok(())
+    }
+
+    /// 路径已验证，可以参与选择。
+    ///
+    /// noq 1.7 不会把新路径的初始状态告诉对方，对方会把备用路径当作可用，可能一直经转发发送。
+    /// 状态有变化时才会发出通知，因此由客户端改动一次再改回。持有锁期间不会有人选路。
+    fn admit(&self, id: PathId, side: Side) {
+        let mut live = self.live.lock().unwrap();
+        if live.insert(id)
+            && side.is_client()
+            && let Some(path) = self.conn.upgrade().and_then(|c| c.path(id))
+        {
+            let _ = path.set_status(PathStatus::Available);
+            let _ = path.set_status(PathStatus::Backup);
+        }
     }
 
     /// 关闭不再允许使用的路径，例如网络策略禁止转发后。

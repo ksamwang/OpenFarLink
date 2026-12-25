@@ -203,3 +203,28 @@ async fn accepts_path_on_extra_socket() {
     let got = tokio::time::timeout(Duration::from_secs(3), remote.read_datagram()).await.unwrap().unwrap();
     assert_eq!(&got[..], b"hi");
 }
+
+/// 双方对哪条路径在用的看法一致。备用路径从未启用过，对方也应知道它是备用的。
+#[tokio::test(flavor = "multi_thread")]
+async fn peer_learns_that_new_paths_are_standby() {
+    let (ka, kb) = (SecretKey::generate(), SecretKey::generate());
+    let local: SocketAddr = "127.0.0.1:0".parse().unwrap();
+    let (a, _pa) = Transport::bind(&[local], &[]).unwrap();
+    let (b, _pb) = Transport::bind(&[local], &[(ALPN_PEER, &kb)]).unwrap();
+    let route = |sock| Route::Direct { sock: 0, addr: b.mux.socket_addr(sock).unwrap() };
+    let server = b.clone();
+    let accepted = tokio::spawn(async move { server.accept().await.unwrap().complete().await.unwrap() });
+    let conn = a.connect(&ka, route(0), kb.public(), ALPN_PEER).await.unwrap();
+    let remote = accepted.await.unwrap();
+    let (ours, theirs) = (Paths::new(a.mux.clone(), &conn), Paths::new(b.mux.clone(), &remote));
+    // 延迟相近，可能会切换一次，因此新增多条，总有一条从未启用
+    for _ in 0..3 {
+        ours.add(route(b.mux.add_socket(local).unwrap())).await.unwrap();
+    }
+    let active = |p: &Paths| p.list().into_iter().filter(|p| p.3).map(|p| p.0).collect::<Vec<_>>();
+    until("双方使用同一条路径", 5, || {
+        let (x, y) = (active(&ours), active(&theirs));
+        theirs.list().len() == 4 && x.len() == 1 && x == y
+    })
+    .await;
+}
